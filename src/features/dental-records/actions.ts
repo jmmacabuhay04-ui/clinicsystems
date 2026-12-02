@@ -128,9 +128,9 @@ export async function createDental(
     revalidatePath("/dashboard/employee-health-records");
     revalidatePath("/dashboard");
 
-    // Pagka-save: diretso sa file ng pasyente, sa Dental Records tab
-    const kind = values.patientType === "employee" ? "employee" : "student";
-    redirect(`/dashboard/${kind}-health-records?${kind}=${encodeURIComponent(values.patientNumber)}&tab=dental`);
+    // Pagka-save: diretso sa Dental Report page (Report > Dental Report)
+    revalidatePath("/dashboard/health-case-reports");
+    redirect("/dashboard/health-case-reports?kind=dental");
 }
 
 export async function updateDental(

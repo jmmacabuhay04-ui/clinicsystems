@@ -32,7 +32,6 @@ import { deleteDental, restoreDental } from "@/features/dental-records/actions";
 import { deleteSlip, restoreSlip } from "@/features/referral-slips/actions";
 import { deleteVisitor, restoreVisitor } from "@/features/visitor-logs/actions";
 import { deleteMedicalCertificate, restoreMedicalCertificate } from "@/features/medical-certificates/actions";
-import { deletableOn } from "@/lib/retention";
 import { deleteStaff, restoreStaff } from "@/features/clinic-staff/actions";
 import {
     restoreStudentForm,
@@ -931,8 +930,6 @@ export default async function ArchiveRecordsPage({ searchParams }: Props) {
     const certificateItems: Item[] = certificates.map((c) => {
         const name = `${c.last_name}, ${c.first_name}`;
         const archivedLabel = formatDate(c.archived_at);
-        const deleteOn = deletableOn(c.archived_at, "certificate");
-        const deleteLabel = deleteOn ? formatDate(deleteOn) : "—";
         return {
             key: c.id,
             title: c.file_name,
@@ -940,9 +937,8 @@ export default async function ArchiveRecordsPage({ searchParams }: Props) {
             fields: [
                 { label: "Student", value: name },
                 { label: "Archived On", value: archivedLabel },
-                { label: "Delete After", value: deleteLabel },
             ],
-            cells: [c.student_number, name, c.file_name, archivedLabel, deleteLabel],
+            cells: [c.student_number, name, c.file_name, archivedLabel],
             actions: canEditCerts ? (
                 <>
                     <RestoreForm
@@ -1241,7 +1237,6 @@ export default async function ArchiveRecordsPage({ searchParams }: Props) {
                 { label: "Name", td: "font-semibold text-gray-900" },
                 { label: "File", td: "text-gray-900" },
                 { label: "Archived On", nowrap: true, td: "whitespace-nowrap text-gray-600" },
-                { label: "Delete After", nowrap: true, td: "whitespace-nowrap text-gray-600" },
             ],
         },
         {

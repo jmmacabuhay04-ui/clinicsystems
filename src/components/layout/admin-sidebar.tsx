@@ -74,8 +74,8 @@ function isGroup(entry: NavEntry): entry is NavGroup {
 
 const navItems: NavEntry[] = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ["admin", "doctor", "dentist", "nurse", "ittech"], section: "Overview" },
-    { href: "/dashboard/students", label: "Student", icon: User2, roles: ["nurse", "admin"], section: "People" }, // admin: Unauthorized Access page
-    { href: "/dashboard/employees", label: "Employee", icon: User2, roles: ["nurse", "admin"], section: "People" },
+    { href: "/dashboard/students", label: "Student", icon: User2, roles: ["nurse"], section: "People" },
+    { href: "/dashboard/employees", label: "Employee", icon: User2, roles: ["nurse"], section: "People" },
     {
         label: "Record",
         icon: ClipboardCheck,

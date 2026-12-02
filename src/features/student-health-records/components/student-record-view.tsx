@@ -2,6 +2,8 @@
 // profile card, tabs (Health History / Case Reports / Archive Logs), at visit table.
 import Link from "next/link";
 import RecordAvatar from "@/components/shared/record-avatar";
+import ConfidentialNotesButton from "@/features/confidential-notes/components/confidential-notes-button";
+import type { ConfidentialBundle } from "@/features/confidential-notes/service";
 import {
     Activity,
     Archive,
@@ -150,6 +152,10 @@ type Props = {
     certificatesDelete?: boolean;
     /** Doctor lang ang puwedeng mag-issue ng clinic certificate */
     certificatesIssue?: boolean;
+    /** Itago ang "Open form" links (view-only, hal. Academic Head) */
+    hideFormLinks?: boolean;
+    /** Confidential notes: admin lang (undefined = walang button) */
+    confidentialNotes?: ConfidentialBundle;
     backHref: string;
     canEdit: boolean;
     canEditStudent: boolean;
@@ -726,6 +732,8 @@ export default function StudentRecordView({
     certificatesManage = true,
     certificatesDelete = true,
     certificatesIssue = false,
+    hideFormLinks = false,
+    confidentialNotes,
     backHref,
     canEdit,
     canEditStudent,
@@ -1036,6 +1044,18 @@ export default function StudentRecordView({
                                 )}
                             </p>
                         )}
+                        {/* Admin lang ang may button ng confidential notes */}
+                        {confidentialNotes && (
+                            <div className="mt-3">
+                                <ConfidentialNotesButton
+                                    studentId={student.student_id}
+                                    studentName={fullName}
+                                    active={confidentialNotes.active}
+                                    archived={confidentialNotes.archived}
+                                    history={confidentialNotes.history}
+                                />
+                            </div>
+                        )}
                     </div>
                 </div>
 
@@ -1119,7 +1139,7 @@ export default function StudentRecordView({
                                 <InfoRow label="Blood Pressure" value={show(latestVitals?.blood_pressure)} />
                                 <InfoRow label="Last Check-up" value={latest ? formatDate(latest.date) : "—"} />
                             </dl>
-                            {!hasForm && (
+                            {!hasForm && !hideFormLinks && (
                                 <p className="mt-2 text-sm text-gray-600">
                                     No Student Health Form on file yet.{" "}
                                     <Link
@@ -1228,7 +1248,7 @@ export default function StudentRecordView({
                                 <InfoRow label="Last Dental Visit" value={dental[0] ? formatDate(dental[0].visit_date) : "—"} />
                             </dl>
                             {/* Kapareho ng Student Health Form: lalabas lang kapag wala pang Dental Health Form */}
-                            {!extras.has_dental_form && (
+                            {!extras.has_dental_form && !hideFormLinks && (
                                 <p className="mt-2 text-sm text-gray-600">
                                     No Dental Health Form on file yet.{" "}
                                     <Link

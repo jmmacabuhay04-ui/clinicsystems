@@ -82,7 +82,7 @@ export default function UserMenu({
                 aria-haspopup="menu"
                 aria-expanded={open}
                 aria-label={`${displayName} account menu`}
-                className={`flex items-center gap-2.5 rounded-full border border-[#dcebe3] bg-white p-1 shadow-sm sm:pr-3 shadow-[#15664f]/5 transition hover:bg-[#eef6f2] ${open ? "bg-[#eef6f2]" : ""
+                className={`flex items-center gap-2.5 rounded-full border border-[#dcebe3] bg-white py-1 pl-2 pr-1 shadow-sm sm:pr-3 shadow-[#15664f]/5 transition hover:bg-[#eef6f2] ${open ? "bg-[#eef6f2]" : ""
                     }`}
             >
                 {avatar ? (

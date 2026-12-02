@@ -9,6 +9,7 @@ import ListPagination from "@/components/shared/list-pagination";
 import { logAccess } from "@/lib/access-log";
 import { getStudentFilterOptions, listStudents, STUDENTS_PAGE_SIZE } from "@/features/students/service";
 import type { StudentFilters, StudentListRow } from "@/features/students/types";
+import { listConfidentialNotes } from "@/features/confidential-notes/service";
 import StudentRecordView, {
     type ArchivedItem,
     type CaseRow,
@@ -278,9 +279,20 @@ export default async function StudentHealthRecordsPage({ searchParams }: Props) 
                 })),
         ].sort((a, b) => new Date(b.archived_at).getTime() - new Date(a.archived_at).getTime());
 
+        // Confidential notes: admin lang ang makakakita
+        const confidentialNotes =
+            session.role === "admin"
+                ? await listConfidentialNotes(selected.student_id, {
+                    userId: Number(session.userId),
+                    role: session.role,
+                    name: String(session.username ?? ""),
+                })
+                : undefined;
+
         return (
             <>
                 <StudentRecordView
+                    confidentialNotes={confidentialNotes}
                     student={selected}
                     extras={extrasRows[0] ?? { avatar: null, address: null, past_history: null }}
                     records={records}
@@ -299,9 +311,10 @@ export default async function StudentHealthRecordsPage({ searchParams }: Props) 
                     backHref={historyOnly ? "/dashboard" : listHref(requestedPage)}
                     canEdit={canEdit}
                     canEditStudent={canAddStudent}
-                    hidePersonal={session.role === "admin"}
+                    hidePersonal={session.role === "admin" || academic}
                     hideArchiveTab={academic}
-                    canArchiveRecords={!["doctor", "dentist"].includes(session.role)}
+                    canArchiveRecords={!["admin", "doctor", "dentist", "academic_head"].includes(session.role)}
+                    hideFormLinks={academic}
                     dentalOnly={dentalOnly}
                 />
             </>
