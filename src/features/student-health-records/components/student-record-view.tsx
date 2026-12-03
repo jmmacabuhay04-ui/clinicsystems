@@ -6,6 +6,7 @@ import ConfidentialNotesButton from "@/features/confidential-notes/components/co
 import type { ConfidentialBundle } from "@/features/confidential-notes/service";
 import {
     Activity,
+    AlertTriangle,
     Archive,
     ArrowLeft,
     CalendarDays,
@@ -152,6 +153,8 @@ type Props = {
     certificatesDelete?: boolean;
     /** Doctor lang ang puwedeng mag-issue ng clinic certificate */
     certificatesIssue?: boolean;
+    /** Nurse lang ang puwedeng mag-upload ng certificate */
+    certificatesUpload?: boolean;
     /** Itago ang "Open form" links (view-only, hal. Academic Head) */
     hideFormLinks?: boolean;
     /** Confidential notes: admin lang (undefined = walang button) */
@@ -291,6 +294,15 @@ function CertificateRows({
                                     </span>
                                     {c.source === "clinic" && (
                                         <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">Clinic</span>
+                                    )}
+                                    {c.source !== "clinic" && !fileNameMatchesStudent(c.file_name, studentName.first, studentName.last) && (
+                                        <span
+                                            title="The file name does not contain this student's name. Check the file before keeping it."
+                                            className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800"
+                                        >
+                                            <AlertTriangle className="h-3 w-3" />
+                                            Name mismatch
+                                        </span>
                                     )}
                                     {!archived && i === 0 && (
                                         <span className="rounded-full bg-[#e8f3ef] px-2 py-0.5 font-semibold text-[#15664f]">Latest</span>
@@ -732,6 +744,7 @@ export default function StudentRecordView({
     certificatesManage = true,
     certificatesDelete = true,
     certificatesIssue = false,
+    certificatesUpload = false,
     hideFormLinks = false,
     confidentialNotes,
     backHref,
@@ -1309,10 +1322,14 @@ export default function StudentRecordView({
                                     studentLabel={`${student.first_name} ${student.last_name} (${student.student_number})`}
                                 />
                             )}
-                            <MedicalCertificateUpload
-                                studentId={student.student_id}
-                                studentLabel={`${student.first_name} ${student.last_name} (${student.student_number})`}
-                            />
+                            {certificatesUpload && (
+                                <MedicalCertificateUpload
+                                    studentFirst={student.first_name}
+                                    studentLast={student.last_name}
+                                    studentId={student.student_id}
+                                    studentLabel={`${student.first_name} ${student.last_name} (${student.student_number})`}
+                                />
+                            )}
                         </div>
                     </div>
 

@@ -71,9 +71,11 @@ async function issueClinicCertificateInner(
             student_number: string;
             date_of_birth: Date | null;
             gender: string | null;
+            grade_level: string | null;
+            program: string | null;
         }[]
     >`
-        SELECT first_name, middle_name, last_name, student_number, date_of_birth, gender
+        SELECT first_name, middle_name, last_name, student_number, date_of_birth, gender, grade_level, program
         FROM students WHERE student_id = ${id} AND archived_at IS NULL
     `;
     const s = rows[0];
@@ -113,6 +115,10 @@ async function issueClinicCertificateInner(
     }
     const ageSex = `${age !== null ? `${age} Years Old` : "-"} of ${s.gender?.trim() || "-"}`;
 
+    // Category ng student: Student - grade level - program
+    const categoryDetail = [s.grade_level?.trim(), s.program?.trim()].filter(Boolean).join(" - ");
+    const category = categoryDetail ? `Student - ${categoryDetail}` : "Student";
+
     const pdf = buildCertificatePdf(
         [
             // Layout na tugma sa print copy (certificate-print-sheet.tsx).
@@ -135,6 +141,7 @@ async function issueClinicCertificateInner(
             },
             { text: "______________________________", size: 11, align: "right", gap: 4 },
             { text: "MEDICAL CONSULTANT PHYSICIAN", size: 11, bold: true, align: "right", gap: 0 },
+            { text: `Category: ${category}`, size: 10, align: "right", gap: 0 },
         ],
         {
             header: {
@@ -168,6 +175,7 @@ async function issueClinicCertificateInner(
         certificate: {
             name: fullName,
             ageSex,
+            category,
             issued,
             diagnosis,
             purpose,
@@ -192,11 +200,16 @@ async function issueClinicCertificate(
 
 export async function POST(req: Request, { params }: { params: Promise<{ studentId: string }> }) {
     const session = await getSession();
-    if (!session || !canUploadCertificates(session.role)) return text("Forbidden", 403);
+    if (!session) return text("Forbidden", 403);
 
     const id = Number((await params).studentId);
     if (!id) return text("Bad request", 400);
-    if (new URL(req.url).searchParams.get("clinic") === "1") return issueClinicCertificate(req, id, session);
+    // Doctor: clinic certificate lang. Nurse: upload lang.
+    if (new URL(req.url).searchParams.get("clinic") === "1") {
+        if (session.role !== "doctor") return text("Forbidden", 403);
+        return issueClinicCertificate(req, id, session);
+    }
+    if (session.role !== "nurse") return text("Forbidden", 403);
 
     const declared = Number(req.headers.get("content-length") ?? 0);
     if (declared > MAX_BYTES + 64 * 1024) return text("File is too large (max 5 MB).", 413);

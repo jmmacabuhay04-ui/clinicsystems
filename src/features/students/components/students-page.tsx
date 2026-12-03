@@ -5,6 +5,8 @@ import { getStudentFilterOptions, listStudents, STUDENTS_PAGE_SIZE } from "../se
 import type { StudentFilters, StudentListRow as Row } from "../types";
 import { getSession } from "@/lib/auth/session";
 import { canManageStudents } from "@/lib/permissions";
+import { ACADEMIC_CATEGORIES, ACADEMIC_CATEGORY_LABELS, categoryOfGrade, isAcademicCategory, type AcademicCategory } from "@/lib/academic";
+import { programsFor } from "../program-options";
 import ConfirmLink from "@/components/shared/confirm-link";
 import FlashMessage from "@/components/shared/flash-message";
 import AutoSubmitSelect from "@/components/shared/auto-submit-select";
@@ -16,7 +18,7 @@ const BASE = "/dashboard/students";
 const HEALTH_BASE = "/dashboard/student-health-records";
 
 type Props = {
-    searchParams: Promise<{ q?: string; grade?: string; program?: string; saved?: string; page?: string }>;
+    searchParams: Promise<{ q?: string; level?: string; grade?: string; program?: string; saved?: string; page?: string }>;
 };
 
 const selectClass =
@@ -53,15 +55,21 @@ function formatGender(g?: string | null) {
 export default async function StudentsPage({ searchParams }: Props) {
     const session = await getSession();
     if (!session) redirect("/login");
-    // Admin: walang access sa listahan ng students/employees
+    // Admin: walang access sa listahan ng student
     if (session.role === "admin") redirect("/dashboard");
 
     const params = await searchParams;
+    // Level filter: Elementary / Junior High / Senior High / College
+    const levelParam = (params.level ?? "").trim();
+    const level: AcademicCategory | null = isAcademicCategory(levelParam) ? levelParam : null;
     const filters: StudentFilters = {
         q: (params.q ?? "").trim(),
         grade: (params.grade ?? "").trim(),
         program: (params.program ?? "").trim(),
+        category: level ?? "",
     };
+    // Kapag nagpalit ng level, burahin ang grade na wala sa level na iyon
+    if (level && filters.grade && categoryOfGrade(filters.grade) !== level) filters.grade = "";
     const saved = params.saved ?? "";
     const page = Math.max(1, parseInt(params.page ?? "1", 10) || 1);
     const canAdd = canManageStudents(session.role);
@@ -71,6 +79,7 @@ export default async function StudentsPage({ searchParams }: Props) {
     const hrefFor = (p: number) => {
         const sp = new URLSearchParams();
         if (filters.q) sp.set("q", filters.q);
+        if (level) sp.set("level", level);
         if (filters.grade) sp.set("grade", filters.grade);
         if (filters.program) sp.set("program", filters.program);
         if (p > 1) sp.set("page", String(p));
@@ -78,10 +87,13 @@ export default async function StudentsPage({ searchParams }: Props) {
         return qs ? `${BASE}?${qs}` : BASE;
     };
 
-    const [{ students, total, totalPages }, options] = await Promise.all([
-        listStudents(filters, page),
-        getStudentFilterOptions(),
-    ]);
+    // Muna ang options, para ang Program filter ay tugma sa napiling grade/level
+    const options = await getStudentFilterOptions();
+    const programOptions = programsFor(options.pairs, level, filters.grade);
+    if (filters.program && !programOptions.some((p) => p.toUpperCase() === filters.program.toUpperCase())) {
+        filters.program = "";
+    }
+    const { students, total, totalPages } = await listStudents(filters, page);
     if (page > totalPages) redirect(hrefFor(totalPages));
 
     const editHref = (s: Row) => `${BASE}/edit?student=${encodeURIComponent(s.student_number)}`;
@@ -141,19 +153,27 @@ export default async function StudentsPage({ searchParams }: Props) {
                 <form
                     method="get"
                     action={BASE}
-                    className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 md:p-5 lg:grid-cols-[12rem_12rem_minmax(0,1fr)]"
+                    className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 md:p-5 lg:grid-cols-[12rem_12rem_12rem_minmax(0,1fr)]"
                 >
+                    <AutoSubmitSelect
+                        name="level"
+                        defaultValue={level ?? ""}
+                        options={[...ACADEMIC_CATEGORIES]}
+                        labels={ACADEMIC_CATEGORY_LABELS}
+                        allLabel="All Levels"
+                        className={selectClass}
+                    />
                     <AutoSubmitSelect
                         name="grade"
                         defaultValue={filters.grade}
-                        options={options.grades}
+                        options={level ? options.grades.filter((g) => categoryOfGrade(g) === level) : options.grades}
                         allLabel="All Grade Levels"
                         className={selectClass}
                     />
                     <AutoSubmitSelect
                         name="program"
                         defaultValue={filters.program}
-                        options={options.programs}
+                        options={programOptions}
                         allLabel="All Programs"
                         className={selectClass}
                     />

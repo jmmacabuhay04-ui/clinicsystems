@@ -3,8 +3,9 @@ import { Search } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth/session";
 import { canManageRecords, canManageStudents, canViewHealthRecords, canViewDental, canManageDental, isAcademicHead } from "@/lib/permissions";
-import { categoryOfGrade, isAcademicCategory, type AcademicCategory } from "@/lib/academic";
+import { ACADEMIC_CATEGORIES, ACADEMIC_CATEGORY_LABELS, categoryOfGrade, isAcademicCategory, type AcademicCategory } from "@/lib/academic";
 import AutoSubmitSelect from "@/components/shared/auto-submit-select";
+import { programsFor } from "@/features/students/program-options";
 import ListPagination from "@/components/shared/list-pagination";
 import { logAccess } from "@/lib/access-log";
 import { getStudentFilterOptions, listStudents, STUDENTS_PAGE_SIZE } from "@/features/students/service";
@@ -48,6 +49,7 @@ type StudentRow = {
 type Props = {
     searchParams: Promise<{
         q?: string;
+        level?: string;
         grade?: string;
         program?: string;
         student?: string;
@@ -100,12 +102,18 @@ export default async function StudentHealthRecordsPage({ searchParams }: Props) 
     const canAddStudent = canManageStudents(session.role);
 
     const params = await searchParams;
+    // Level filter: Elementary / Junior High / Senior High / College.
+    // Academic Head: naka-lock sa sariling category.
+    const levelParam = (params.level ?? "").trim();
+    const level: AcademicCategory | null = academic ? academicCategory : isAcademicCategory(levelParam) ? levelParam : null;
     const filters: StudentFilters = {
         q: (params.q ?? "").trim(),
         grade: (params.grade ?? "").trim(),
         program: (params.program ?? "").trim(),
-        category: academicCategory ?? "",
+        category: level ?? "",
     };
+    // Kapag nagpalit ng level, burahin ang grade na wala sa level na iyon
+    if (level && filters.grade && categoryOfGrade(filters.grade) !== level) filters.grade = "";
     const selectedNumber = (params.student ?? "").trim();
     // ?view=history (from the dashboard View button) shows only the Visit History table.
     const historyOnly = (params.view ?? "") === "history";
@@ -126,6 +134,7 @@ export default async function StudentHealthRecordsPage({ searchParams }: Props) 
     const listHref = (p: number) => {
         const sp = new URLSearchParams();
         if (filters.q) sp.set("q", filters.q);
+        if (level && !academic) sp.set("level", level);
         if (filters.grade) sp.set("grade", filters.grade);
         if (filters.program) sp.set("program", filters.program);
         if (p > 1) sp.set("page", String(p));
@@ -308,6 +317,7 @@ export default async function StudentHealthRecordsPage({ searchParams }: Props) 
                     certificatesManage={session.role === "doctor"}
                     certificatesDelete={session.role === "nurse"}
                     certificatesIssue={session.role === "doctor"}
+                    certificatesUpload={session.role === "nurse"}
                     backHref={historyOnly ? "/dashboard" : listHref(requestedPage)}
                     canEdit={canEdit}
                     canEditStudent={canAddStudent}
@@ -322,10 +332,13 @@ export default async function StudentHealthRecordsPage({ searchParams }: Props) 
     }
 
     // ------------------------------------------------------------ list
-    const [{ students, total, totalPages }, options] = await Promise.all([
-        listStudents(filters, requestedPage),
-        getStudentFilterOptions(),
-    ]);
+    // Muna ang options, para ang Program filter ay tugma sa napiling grade/level
+    const options = await getStudentFilterOptions();
+    const programOptions = programsFor(options.pairs, level, filters.grade);
+    if (filters.program && !programOptions.some((p) => p.toUpperCase() === filters.program.toUpperCase())) {
+        filters.program = "";
+    }
+    const { students, total, totalPages } = await listStudents(filters, requestedPage);
     if (requestedPage > totalPages) redirect(listHref(totalPages));
 
     const viewHref = (s: StudentListRow) => {
@@ -372,19 +385,30 @@ export default async function StudentHealthRecordsPage({ searchParams }: Props) 
                     action={BASE}
                     noValidate
                     suppressHydrationWarning
-                    className="grid gap-3 p-4 sm:grid-cols-2 md:p-5 lg:grid-cols-[12rem_12rem_minmax(0,1fr)]"
+                    className={`grid gap-3 p-4 sm:grid-cols-2 md:p-5 ${academic ? "lg:grid-cols-[12rem_12rem_minmax(0,1fr)]" : "lg:grid-cols-[12rem_12rem_12rem_minmax(0,1fr)]"
+                        }`}
                 >
+                    {!academic && (
+                        <AutoSubmitSelect
+                            name="level"
+                            defaultValue={level ?? ""}
+                            options={[...ACADEMIC_CATEGORIES]}
+                            labels={ACADEMIC_CATEGORY_LABELS}
+                            allLabel="All Levels"
+                            className={listSelectClass}
+                        />
+                    )}
                     <AutoSubmitSelect
                         name="grade"
                         defaultValue={filters.grade}
-                        options={academic ? options.grades.filter((g) => categoryOfGrade(g) === academicCategory) : options.grades}
+                        options={level ? options.grades.filter((g) => categoryOfGrade(g) === level) : options.grades}
                         allLabel="All Grade Levels"
                         className={listSelectClass}
                     />
                     <AutoSubmitSelect
                         name="program"
                         defaultValue={filters.program}
-                        options={academicPrograms ? options.programs.filter((p) => academicPrograms.has(p.toUpperCase())) : options.programs}
+                        options={academicPrograms ? programOptions.filter((p) => academicPrograms.has(p.toUpperCase())) : programOptions}
                         allLabel="All Programs"
                         className={listSelectClass}
                     />

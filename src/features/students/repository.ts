@@ -13,7 +13,7 @@ export const studentRepository = {
              grade_level, program, gender, avatar
       FROM students
       WHERE archived_at IS NULL
-        AND (${f.grade}::text = '' OR LOWER(TRIM(grade_level)) = LOWER(TRIM(${f.grade})))
+        AND (${f.grade}::text = '' OR REGEXP_REPLACE(LOWER(TRIM(grade_level)), '^grade\\s*', '') = REGEXP_REPLACE(LOWER(TRIM(${f.grade})), '^grade\\s*', ''))
         AND (
           ${f.category ?? ""}::text = ''
           OR (CASE ${f.category ?? ""}::text
@@ -45,7 +45,7 @@ export const studentRepository = {
       SELECT COUNT(*)::int AS count
       FROM students
       WHERE archived_at IS NULL
-        AND (${f.grade}::text = '' OR LOWER(TRIM(grade_level)) = LOWER(TRIM(${f.grade})))
+        AND (${f.grade}::text = '' OR REGEXP_REPLACE(LOWER(TRIM(grade_level)), '^grade\\s*', '') = REGEXP_REPLACE(LOWER(TRIM(${f.grade})), '^grade\\s*', ''))
         AND (
           ${f.category ?? ""}::text = ''
           OR (CASE ${f.category ?? ""}::text
@@ -71,7 +71,7 @@ export const studentRepository = {
 
   /** Mga pagpipilian sa Grade Level at Program na dropdown. */
   async filterOptions() {
-    const [grades, programs] = await Promise.all([
+    const [grades, programs, pairRows] = await Promise.all([
       prisma.$queryRaw<{ value: string }[]>`
         -- Walang ulit kahit iba ang laki ng letra (hal. "Bsit" at "BSIT" -> isa lang)
         SELECT UPPER(MIN(TRIM(grade_level))) AS value FROM students
@@ -85,6 +85,14 @@ export const studentRepository = {
         GROUP BY LOWER(TRIM(program))
         ORDER BY value
       `,
+      // Pares ng grade at program ng bawat estudyante (para sa Program dropdown na nakabase sa grade)
+      prisma.$queryRaw<{ grade: string; program: string }[]>`
+        SELECT DISTINCT UPPER(TRIM(grade_level)) AS grade, UPPER(TRIM(program)) AS program
+        FROM students
+        WHERE archived_at IS NULL
+          AND grade_level IS NOT NULL AND TRIM(grade_level) <> ''
+          AND program IS NOT NULL AND TRIM(program) <> ''
+      `,
     ]);
     // Grade level ayon sa pagkakasunod (FIRST, SECOND, THIRD, FOURTH YEAR), hindi alpabeto
     const ORDER = ["FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH"];
@@ -92,8 +100,22 @@ export const studentRepository = {
       const i = ORDER.findIndex((w) => v.toUpperCase().startsWith(w));
       return i === -1 ? ORDER.length : i;
     };
-    const sortedGrades = grades.map((r) => r.value).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-    return { grades: sortedGrades, programs: programs.map((r) => r.value) };
+    // "12" at "GRADE 12" ay iisang grade: isa lang sa dropdown (mas gusto ang "GRADE 12")
+    const keyOf = (v: string) => v.trim().toLowerCase().replace(/^grade\s*/, "");
+    const byKey = new Map<string, string>();
+    for (const r of grades) {
+      const v = r.value;
+      const cur = byKey.get(keyOf(v));
+      if (!cur || (/^GRADE\s/.test(v) && !/^GRADE\s/.test(cur))) byKey.set(keyOf(v), v);
+    }
+    // Numero muna (1-12), tapos college (first-fourth year)
+    const order = (v: string) => {
+      const k = keyOf(v);
+      if (/^\d+$/.test(k)) return Number(k);
+      return 100 + rank(v);
+    };
+    const sortedGrades = [...byKey.values()].sort((a, b) => order(a) - order(b) || a.localeCompare(b));
+    return { grades: sortedGrades, programs: programs.map((r) => r.value), pairs: pairRows };
   },
 
   /** Active student ayon sa student number. */
