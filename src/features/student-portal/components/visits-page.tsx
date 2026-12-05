@@ -61,7 +61,15 @@ export default async function StudentVisitsPage() {
                             <summary className="flex cursor-pointer list-none items-center gap-4 p-4 hover:bg-[#f6faf8] md:p-5 [&::-webkit-details-marker]:hidden">
                                 <DateBlock date={v.visit_date} />
                                 <div className="min-w-0 flex-1">
-                                    <p className="break-words font-semibold capitalize text-gray-900">{v.complaint}</p>
+                                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                        <p className="break-words font-semibold capitalize text-gray-900">{v.complaint}</p>
+                                        <span
+                                            className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-sm font-semibold ${v.status === "pending" ? "bg-amber-100 text-amber-800" : v.status === "referred" ? "bg-blue-100 text-blue-700" : "bg-green-100 text-green-700"
+                                                }`}
+                                        >
+                                            {v.status === "pending" ? "Pending" : v.status === "referred" ? "Referred" : v.status === "resolved" ? "Resolved" : "Completed"}
+                                        </span>
+                                    </div>
                                     <p className="text-sm text-gray-600">{formatDate(v.visit_date)}</p>
                                     {v.attending_staff && (
                                         <p className="break-words text-sm text-gray-600">Seen by {v.attending_staff}</p>

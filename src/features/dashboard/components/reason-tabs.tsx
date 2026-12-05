@@ -12,6 +12,9 @@ const COLORS = ["#15664f", "#f59e0b", "#3b82f6", "#e11d48", "#9ca3af"];
 
 const TAB_LABEL: Record<Kind, string> = { all: "All", clinic: "Clinic", dental: "Dental", reports: "Case Reports" };
 
+// All tab: kulay ayon sa uri ng record. Clinic = berde, Case Reports = asul, Dental = dilaw.
+const SOURCE_COLORS: Record<"clinic" | "dental" | "reports", string> = { clinic: "#15664f", reports: "#3b82f6", dental: "#eab308" };
+
 // Visit Reasons na may tabs: All | Clinic | Dental | Case Reports.
 // Bawat tab: donut + listahan ng dahilan para sa uring iyon lang.
 export default function ReasonTabs({
@@ -49,17 +52,24 @@ export default function ReasonTabs({
         ...top.map((r, i) => ({ ...r, color: palette[i] })),
         ...(othersValue > 0 ? [{ label: "Others", value: othersValue, color: palette[4] }] : []),
     ];
-    const total = segments.reduce((sum, s) => sum + s.value, 0);
+    // All: hati-hati ayon sa uri (clinic / case report / dental), hindi ayon sa dahilan
+    const sourceValue = (r: ReasonData, k: "clinic" | "dental" | "reports") =>
+        k === "reports" && kinds.includes("clinic") ? (r.direct ?? r.reports) : r[k];
+    const sourceSegments = kinds
+        .map((k) => ({ label: TAB_LABEL[k], value: reasons.reduce((sum, r) => sum + sourceValue(r, k), 0), color: SOURCE_COLORS[k] }))
+        .filter((x) => x.value > 0);
+    const shown = tab === "all" ? sourceSegments : segments;
+    const total = shown.reduce((sum, s) => sum + s.value, 0);
 
     const R = 42;
     const C = 2 * Math.PI * R;
-    let offset = 0;
-    const arcs = segments.map((s) => {
+    // Posisyon ng bawat arc: kinukuha sa naunang arc (walang binabago sa labas ng loop)
+    const arcs = shown.reduce<(typeof shown[number] & { len: number; offset: number })[]>((acc, s) => {
+        const prev = acc[acc.length - 1];
+        const offset = prev ? prev.offset + prev.len : 0;
         const len = total ? (s.value / total) * C : 0;
-        const arc = { ...s, len, offset };
-        offset += len;
-        return arc;
-    });
+        return [...acc, { ...s, len, offset }];
+    }, []);
 
     return (
         <div>
@@ -116,7 +126,7 @@ export default function ReasonTabs({
                     </div>
 
                     <ul className="w-full min-w-0 space-y-2.5 text-sm">
-                        {segments.map((s) => (
+                        {shown.map((s) => (
                             <li key={s.label} className="flex items-center justify-between gap-3">
                                 <span className="flex min-w-0 items-center gap-2 text-gray-600">
                                     <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: s.color }} />

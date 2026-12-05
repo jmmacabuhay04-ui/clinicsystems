@@ -120,6 +120,25 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     const employeeOk = employee ? await bcrypt.compare(password, employee.password) : false;
 
     if (!staffOk && !studentOk && !employeeOk) {
+        // Naka-deactivate na account: sinasabi lang kapag tama ang password (kaya hindi malalaman ng iba)
+        const [archivedStudent, archivedEmployee] = await Promise.all([
+            prisma.$queryRaw<{ password: string }[]>`
+                SELECT password FROM students
+                WHERE student_number = ${identifier} AND archived_at IS NOT NULL
+                LIMIT 1
+            `,
+            prisma.$queryRaw<{ password: string }[]>`
+                SELECT password FROM employees
+                WHERE employee_number = ${identifier} AND archived_at IS NOT NULL
+                LIMIT 1
+            `,
+        ]);
+        const archivedHash = archivedStudent[0]?.password ?? archivedEmployee[0]?.password;
+        if (archivedHash && (await bcrypt.compare(password, archivedHash))) {
+            await log(identifier, "blocked", device);
+            return { error: "This account has been deactivated. Please contact the clinic to reactivate it." };
+        }
+
         const left = await recordLoginFailure(identifier, ip);
         await log(identifier, "failed", device);
 

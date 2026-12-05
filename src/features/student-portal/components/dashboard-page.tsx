@@ -200,7 +200,15 @@ export default async function StudentDashboardPage() {
                                         <DateBlock date={v.visit_date} tint="bg-[#eef6f2] text-[#15664f]" />
                                         {/* Pahalang: complaint | petsa | staff */}
                                         <div className="grid min-w-0 flex-1 gap-0.5 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-4">
-                                            <p className="break-words font-semibold capitalize text-gray-900">{v.complaint}</p>
+                                            <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                                <p className="break-words font-semibold capitalize text-gray-900">{v.complaint}</p>
+                                                <span
+                                                    className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-sm font-semibold ${v.status === "pending" ? "bg-amber-100 text-amber-800" : v.status === "referred" ? "bg-blue-100 text-blue-700" : "bg-green-100 text-green-700"
+                                                        }`}
+                                                >
+                                                    {v.status === "pending" ? "Pending" : v.status === "referred" ? "Referred" : v.status === "resolved" ? "Resolved" : "Completed"}
+                                                </span>
+                                            </div>
                                             <p className="text-sm text-gray-600">{formatDate(v.visit_date)}</p>
                                             <p className="break-words text-sm text-gray-600">{v.attending_staff ? `Seen by ${v.attending_staff}` : "—"}</p>
                                         </div>
@@ -225,7 +233,15 @@ export default async function StudentDashboardPage() {
                                         <DateBlock date={r.visit_date} tint="bg-[#fdf3cf] text-[#8a6500]" />
                                         {/* Pahalang: procedure | petsa | dentist */}
                                         <div className="grid min-w-0 flex-1 gap-0.5 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-4">
-                                            <p className="break-words font-semibold capitalize text-gray-900">{r.procedure_name}</p>
+                                            <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                                <p className="break-words font-semibold capitalize text-gray-900">{r.procedure_name}</p>
+                                                <span
+                                                    className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${r.status === "follow-up" ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-700"
+                                                        }`}
+                                                >
+                                                    {r.status === "follow-up" ? "Follow-up" : "Completed"}
+                                                </span>
+                                            </div>
                                             <p className="text-sm text-gray-600">{formatDate(r.visit_date)}</p>
                                             <p className="break-words text-sm text-gray-600">{r.dentist_name ? `Dentist: ${r.dentist_name}` : "—"}</p>
                                         </div>

@@ -685,7 +685,7 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
                                         <ReportIdBadge c={c} />
                                         <div className="flex shrink-0 items-center gap-1">
                                             <StatusBadge status={c.status} />
-                                            {actions(c)}
+                                            {!academic && actions(c)}
                                         </div>
                                     </div>
                                     <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -703,7 +703,7 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
                         {/* DESKTOP: table */}
                         <div className="hidden overflow-x-auto md:block">
                             {/* Fixed layout + fixed column widths: hindi na gumagalaw ang table kapag nagpalit ng report o filter */}
-                            <table className="w-full table-fixed text-left text-sm">
+                            <table className={`w-full table-fixed text-left text-sm ${academic ? "[&_td]:px-6 [&_th]:px-6" : ""}`}>
                                 <colgroup>
                                     <col className="w-[11%]" />
                                     <col className="w-[11%]" />
@@ -711,7 +711,7 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
                                     <col className="w-[10%]" />
                                     <col className="w-[27%]" />
                                     <col className="w-[13%]" />
-                                    <col className="w-[7%]" />
+                                    {!academic && <col className="w-[7%]" />}
                                 </colgroup>
                                 <thead className="border-y border-gray-200 bg-[#f6faf8] text-gray-600">
                                     <tr>
@@ -721,7 +721,7 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
                                         <th className="px-5 py-3 font-semibold">Type</th>
                                         <th className="px-5 py-3 font-semibold">{isDental ? "Procedure" : "Diagnosis"}</th>
                                         <th className="px-5 py-3 font-semibold">Status</th>
-                                        <th className="px-5 py-3 font-semibold">Action</th>
+                                        {!academic && <th className="px-5 py-3 font-semibold">Action</th>}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -745,7 +745,7 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
                                             <td className="px-5 py-4">
                                                 <StatusBadge status={c.status} />
                                             </td>
-                                            <td className="whitespace-nowrap px-5 py-4">{actions(c)}</td>
+                                            {!academic && <td className="whitespace-nowrap px-5 py-4">{actions(c)}</td>}
                                         </tr>
                                     ))}
                                 </tbody>

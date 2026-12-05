@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth/session";
 import { canViewClinicData } from "@/lib/permissions";
+import { academicGradeRegex } from "@/lib/academic-scope";
 
 export type PersonHit = {
     kind: "student" | "employee";
@@ -22,6 +23,8 @@ export type PersonHit = {
 export async function searchPeople(query: string): Promise<PersonHit[]> {
     const session = await getSession();
     if (!session || !canViewClinicData(String(session.role ?? ""))) return [];
+    // Academic Head: students lang sa sariling category; walang employee
+    const gradeRe = await academicGradeRegex(session);
 
     const q = query.trim().replace(/\s+/g, " ");
     if (q.length < 1) return [];
@@ -38,6 +41,7 @@ export async function searchPeople(query: string): Promise<PersonHit[]> {
             FROM students
             WHERE CONCAT_WS(' ', student_number, first_name, middle_name, last_name) ILIKE ALL (${words}::text[])
               AND archived_at IS NULL
+              AND (${gradeRe}::text IS NULL OR grade_level ~* ${gradeRe})
             UNION ALL
             SELECT 'employee' AS kind, employee_number AS number, first_name, middle_name, last_name,
                    NULLIF(CONCAT_WS(' · ', NULLIF(position, ''), NULLIF(department, '')), '') AS detail,
@@ -46,6 +50,7 @@ export async function searchPeople(query: string): Promise<PersonHit[]> {
             FROM employees
             WHERE CONCAT_WS(' ', employee_number, first_name, middle_name, last_name) ILIKE ALL (${words}::text[])
               AND archived_at IS NULL
+              AND ${gradeRe}::text IS NULL
         ) p
         ORDER BY starts DESC, last_name ASC, first_name ASC
         LIMIT 10

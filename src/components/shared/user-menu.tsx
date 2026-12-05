@@ -5,17 +5,34 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { ChevronDown, LogOut, Settings } from "lucide-react";
 import { logout } from "@/features/auth/login-actions";
+import { ROLE_STYLES } from "@/components/shared/role-badge";
+
+// Kulay ng role (plain text, walang badge)
+const ROLE_TEXT: Record<string, string> = {
+    admin: "text-emerald-700",
+    doctor: "text-blue-700",
+    dentist: "text-cyan-700",
+    nurse: "text-rose-700",
+    ittech: "text-violet-700",
+    academic_head: "text-amber-700",
+};
+
+function RoleText({ role }: { role: string }) {
+    const label = ROLE_STYLES[role]?.label ?? role;
+    return <span className={`block text-sm font-medium ${ROLE_TEXT[role] ?? "text-gray-600"}`}>{label}</span>;
+}
 
 // Pangalan + larawan sa itaas ng dashboard. Pagka-click, may maliit na menu:
 // Account Settings at Sign out (may confirmation bago mag-sign out).
 export default function UserMenu({
     displayName,
-    roleName,
+    role,
     avatar,
     initials,
 }: {
     displayName: string;
-    roleName: string;
+    /** Role key (nurse, doctor, admin, dentist, ittech, academic_head) para sa badge */
+    role: string;
     avatar?: string | null;
     initials: string;
 }) {
@@ -94,7 +111,7 @@ export default function UserMenu({
                 )}
                 <span className="hidden text-left leading-tight sm:block">
                     <span className="block text-sm font-semibold text-gray-900">{displayName}</span>
-                    <span className="block text-sm font-medium text-[#15664f]">{roleName}</span>
+                    <RoleText role={role} />
                 </span>
                 <ChevronDown className={`hidden h-4 w-4 text-gray-600 transition sm:block ${open ? "rotate-180" : ""}`} />
             </button>
@@ -106,7 +123,7 @@ export default function UserMenu({
                 >
                     <div className="border-b border-gray-100 px-4 pb-2.5 pt-1.5">
                         <p className="truncate text-sm font-semibold text-gray-900">{displayName}</p>
-                        <p className="text-sm text-gray-600">{roleName}</p>
+                        <RoleText role={role} />
                     </div>
                     <Link
                         href="/dashboard/settings"

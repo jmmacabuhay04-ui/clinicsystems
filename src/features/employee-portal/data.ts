@@ -27,6 +27,7 @@ export type EmployeeVisit = {
     heart_rate: number | null;
     blood_pressure: string | null;
     temperature: number | null;
+    status: string | null;
 };
 
 export async function getEmployee(employeeId: number) {
@@ -43,11 +44,18 @@ export async function getEmployee(employeeId: number) {
 
 export async function getEmployeeVisits(employeeId: number) {
     return prisma.$queryRaw<EmployeeVisit[]>`
-    SELECT record_id, visit_date, complaint, action_taken, attending_staff,
-           height_cm, weight_kg, heart_rate, blood_pressure, temperature
-    FROM employee_health_records
-    WHERE employee_id = ${employeeId} AND archived_at IS NULL
-    ORDER BY visit_date DESC, record_id DESC
+    SELECT h.record_id, h.visit_date, h.complaint, h.action_taken, h.attending_staff,
+           h.height_cm, h.weight_kg, h.heart_rate, h.blood_pressure, h.temperature,
+           -- Status ng Health Case Report na nagawa mula sa visit na ito
+           (SELECT c.status FROM health_case_reports c
+            WHERE c.employee_id = h.employee_id
+              AND c.report_date = h.visit_date
+              AND LOWER(TRIM(c.complaint)) = LOWER(TRIM(h.complaint))
+              AND c.archived_at IS NULL
+            ORDER BY c.case_id LIMIT 1) AS status
+    FROM employee_health_records h
+    WHERE h.employee_id = ${employeeId} AND h.archived_at IS NULL
+    ORDER BY h.visit_date DESC, h.record_id DESC
   `;
 }
 
@@ -85,4 +93,4 @@ export async function getEmployeeDental(employeeId: number) {
     WHERE employee_id = ${employeeId} AND archived_at IS NULL
     ORDER BY visit_date DESC, dental_id DESC
   `;
-}   
+}

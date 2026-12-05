@@ -22,6 +22,7 @@ import StudentSearch from "./student-search";
 import ReasonTabs from "./reason-tabs";
 import { staffDisplayName } from "@/lib/display-name";
 import { canManageRecords } from "@/lib/permissions";
+import { academicGradeRegex } from "@/lib/academic-scope";
 
 type VisitRow = {
     record_id: number;
@@ -681,6 +682,7 @@ async function loadDashboard(
     showEmployees: boolean,
     range: ReasonRange = "week",
     chartRange: ChartRange = "week",
+    gradeRe: string | null = null,
 ) {
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
     const [reasonFrom, reasonTo] = rangeDates(range, today);
@@ -716,21 +718,21 @@ async function loadDashboard(
         >([
             prisma.$queryRaw<SummaryRow[]>`
           SELECT
-            (SELECT COUNT(*) FROM students WHERE archived_at IS NULL) AS students,
+            (SELECT COUNT(*) FROM students WHERE archived_at IS NULL AND (${gradeRe}::text IS NULL OR grade_level ~* ${gradeRe})) AS students,
             (SELECT COUNT(*) FROM employees) AS employees,
             (SELECT COUNT(*) FROM health_records
-              WHERE archived_at IS NULL AND visit_date = CAST(${today} AS DATE))
+              WHERE archived_at IS NULL AND visit_date = CAST(${today} AS DATE) AND (${gradeRe}::text IS NULL OR student_id IN (SELECT student_id FROM students WHERE grade_level ~* ${gradeRe})))
             + (SELECT COUNT(*) FROM employee_health_records
-              WHERE archived_at IS NULL AND visit_date = CAST(${today} AS DATE)) AS visits_today,
+              WHERE archived_at IS NULL AND visit_date = CAST(${today} AS DATE) AND ${gradeRe}::text IS NULL) AS visits_today,
             (SELECT COUNT(*) FROM health_case_reports
-              WHERE archived_at IS NULL AND LOWER(TRIM(status::text)) = 'pending') AS pending_reports,
+              WHERE archived_at IS NULL AND LOWER(TRIM(status::text)) = 'pending' AND (${gradeRe}::text IS NULL OR student_id IN (SELECT student_id FROM students WHERE grade_level ~* ${gradeRe}))) AS pending_reports,
             (SELECT COUNT(*) FROM dental_records
-              WHERE archived_at IS NULL AND CAST(visit_date AS DATE) = CAST(${today} AS DATE)) AS dental_today,
+              WHERE archived_at IS NULL AND CAST(visit_date AS DATE) = CAST(${today} AS DATE) AND (${gradeRe}::text IS NULL OR student_id IN (SELECT student_id FROM students WHERE grade_level ~* ${gradeRe}))) AS dental_today,
             (SELECT COUNT(*) FROM dental_records
-              WHERE archived_at IS NULL AND status = 'follow-up') AS dental_follow,
+              WHERE archived_at IS NULL AND status = 'follow-up' AND (${gradeRe}::text IS NULL OR student_id IN (SELECT student_id FROM students WHERE grade_level ~* ${gradeRe}))) AS dental_follow,
             -- Case report ngayong araw na ginawa sa New Case Report lang (hindi galing sa clinic visit)
             (SELECT COUNT(*) FROM health_case_reports c
-              WHERE c.archived_at IS NULL AND CAST(c.report_date AS DATE) = CAST(${today} AS DATE)
+              WHERE c.archived_at IS NULL AND CAST(c.report_date AS DATE) = CAST(${today} AS DATE) AND (${gradeRe}::text IS NULL OR c.student_id IN (SELECT student_id FROM students WHERE grade_level ~* ${gradeRe}))
                 AND NOT EXISTS (SELECT 1 FROM health_records h
                               WHERE c.student_id IS NOT NULL AND h.student_id = c.student_id
                                 AND h.visit_date = c.report_date AND h.archived_at IS NULL
@@ -750,7 +752,7 @@ async function loadDashboard(
                    s.student_number AS ref_number, s.last_name, s.first_name,
                    r.complaint, r.visit_date, s.avatar, r.created_at
             FROM health_records r
-            JOIN students s ON s.student_id = r.student_id
+            JOIN students s ON s.student_id = r.student_id AND (${gradeRe}::text IS NULL OR s.grade_level ~* ${gradeRe})
             WHERE r.archived_at IS NULL
               -- Na-record (na-save) ngayong araw, oras ng Manila
               AND ((r.created_at AT TIME ZONE current_setting('TimeZone')) AT TIME ZONE 'Asia/Manila')::date = CAST(${today} AS DATE)
@@ -759,7 +761,7 @@ async function loadDashboard(
                    e.employee_number AS ref_number, e.last_name, e.first_name,
                    r.complaint, r.visit_date, e.avatar, r.created_at
             FROM employee_health_records r
-            JOIN employees e ON e.employee_id = r.employee_id
+            JOIN employees e ON e.employee_id = r.employee_id AND ${gradeRe}::text IS NULL
             WHERE r.archived_at IS NULL
               -- Na-record (na-save) ngayong araw, oras ng Manila
               AND ((r.created_at AT TIME ZONE current_setting('TimeZone')) AT TIME ZONE 'Asia/Manila')::date = CAST(${today} AS DATE)
@@ -779,7 +781,7 @@ async function loadDashboard(
           FROM dental_records d
           LEFT JOIN students s  ON s.student_id  = d.student_id
           LEFT JOIN employees e ON e.employee_id = d.employee_id
-          WHERE d.archived_at IS NULL
+          WHERE d.archived_at IS NULL AND (${gradeRe}::text IS NULL OR d.student_id IN (SELECT student_id FROM students WHERE grade_level ~* ${gradeRe}))
             -- Na-record (na-save) ngayong araw, oras ng Manila
             AND ((d.created_at AT TIME ZONE current_setting('TimeZone')) AT TIME ZONE 'Asia/Manila')::date = CAST(${today} AS DATE)
           ORDER BY d.created_at DESC
@@ -796,19 +798,19 @@ async function loadDashboard(
           SELECT b.s AS day,
                  CAST(
                    (SELECT COUNT(*) FROM health_records
-                     WHERE archived_at IS NULL AND CAST(visit_date AS DATE) BETWEEN b.s AND b.e)
+                     WHERE archived_at IS NULL AND CAST(visit_date AS DATE) BETWEEN b.s AND b.e AND (${gradeRe}::text IS NULL OR student_id IN (SELECT student_id FROM students WHERE grade_level ~* ${gradeRe})))
                    +
                    (SELECT COUNT(*) FROM employee_health_records
-                     WHERE archived_at IS NULL AND CAST(visit_date AS DATE) BETWEEN b.s AND b.e)
+                     WHERE archived_at IS NULL AND CAST(visit_date AS DATE) BETWEEN b.s AND b.e AND ${gradeRe}::text IS NULL)
                  AS BIGINT) AS clinic,
                  CAST(
                    (SELECT COUNT(*) FROM dental_records
-                     WHERE archived_at IS NULL AND CAST(visit_date AS DATE) BETWEEN b.s AND b.e)
+                     WHERE archived_at IS NULL AND CAST(visit_date AS DATE) BETWEEN b.s AND b.e AND (${gradeRe}::text IS NULL OR student_id IN (SELECT student_id FROM students WHERE grade_level ~* ${gradeRe})))
                  AS BIGINT) AS dental,
                  CAST(
                    -- Hindi kasama ang case report na galing sa clinic visit (nasa Clinic Visits na)
                    (SELECT COUNT(*) FROM health_case_reports c
-                     WHERE c.archived_at IS NULL AND CAST(c.report_date AS DATE) BETWEEN b.s AND b.e
+                     WHERE c.archived_at IS NULL AND CAST(c.report_date AS DATE) BETWEEN b.s AND b.e AND (${gradeRe}::text IS NULL OR c.student_id IN (SELECT student_id FROM students WHERE grade_level ~* ${gradeRe}))
                        AND NOT EXISTS (SELECT 1 FROM health_records h
                               WHERE c.student_id IS NOT NULL AND h.student_id = c.student_id
                                 AND h.visit_date = c.report_date AND h.archived_at IS NULL
@@ -832,7 +834,7 @@ async function loadDashboard(
                          'FMHH12:MI AM') AS event_clock,
                  r.complaint AS detail, r.attending_staff AS staff
           FROM health_records r
-          JOIN students s ON s.student_id = r.student_id
+          JOIN students s ON s.student_id = r.student_id AND (${gradeRe}::text IS NULL OR s.grade_level ~* ${gradeRe})
           WHERE r.archived_at IS NULL
           ORDER BY r.created_at DESC
           LIMIT 5
@@ -847,7 +849,7 @@ async function loadDashboard(
                          'FMHH12:MI AM') AS event_clock,
                  r.complaint AS detail, r.attending_staff AS staff
           FROM employee_health_records r
-          JOIN employees e ON e.employee_id = r.employee_id
+          JOIN employees e ON e.employee_id = r.employee_id AND ${gradeRe}::text IS NULL
           WHERE r.archived_at IS NULL
           ORDER BY r.created_at DESC
           LIMIT 5
@@ -864,7 +866,7 @@ async function loadDashboard(
           FROM dental_records d
           LEFT JOIN students s  ON s.student_id  = d.student_id
           LEFT JOIN employees e ON e.employee_id = d.employee_id
-          WHERE d.archived_at IS NULL
+          WHERE d.archived_at IS NULL AND (${gradeRe}::text IS NULL OR d.student_id IN (SELECT student_id FROM students WHERE grade_level ~* ${gradeRe}))
           ORDER BY d.created_at DESC
           LIMIT 5
         `,
@@ -880,7 +882,7 @@ async function loadDashboard(
           FROM health_case_reports h
           LEFT JOIN students s  ON s.student_id  = h.student_id
           LEFT JOIN employees e ON e.employee_id = h.employee_id
-          WHERE h.archived_at IS NULL
+          WHERE h.archived_at IS NULL AND (${gradeRe}::text IS NULL OR h.student_id IN (SELECT student_id FROM students WHERE grade_level ~* ${gradeRe}))
           ORDER BY h.created_at DESC
           LIMIT 5
         `,
@@ -897,13 +899,13 @@ async function loadDashboard(
                  CAST(COUNT(*) FILTER (WHERE u.src = 'reports' AND NOT u.from_visit) AS BIGINT) AS direct
           FROM (
             SELECT 'clinic' AS src, complaint AS reason, visit_date AS day, false AS from_visit
-            FROM health_records WHERE archived_at IS NULL AND ${!isDentist}
+            FROM health_records WHERE archived_at IS NULL AND ${!isDentist} AND (${gradeRe}::text IS NULL OR student_id IN (SELECT student_id FROM students WHERE grade_level ~* ${gradeRe}))
             UNION ALL
             SELECT 'clinic', complaint, visit_date, false
-            FROM employee_health_records WHERE archived_at IS NULL AND ${!isDentist}
+            FROM employee_health_records WHERE archived_at IS NULL AND ${!isDentist} AND ${gradeRe}::text IS NULL
             UNION ALL
             SELECT 'dental', procedure_name, visit_date, false
-            FROM dental_records WHERE archived_at IS NULL AND ${!isDoctor}
+            FROM dental_records WHERE archived_at IS NULL AND ${!isDoctor} AND (${gradeRe}::text IS NULL OR student_id IN (SELECT student_id FROM students WHERE grade_level ~* ${gradeRe}))
             UNION ALL
             SELECT 'reports', c.complaint, c.report_date,
                    (EXISTS (SELECT 1 FROM health_records h
@@ -914,7 +916,7 @@ async function loadDashboard(
                             WHERE c.employee_id IS NOT NULL AND h.employee_id = c.employee_id
                               AND h.visit_date = c.report_date AND h.archived_at IS NULL
                               AND LOWER(TRIM(h.complaint)) = LOWER(TRIM(c.complaint))))
-            FROM health_case_reports c WHERE c.archived_at IS NULL AND ${!isDentist}
+            FROM health_case_reports c WHERE c.archived_at IS NULL AND ${!isDentist} AND (${gradeRe}::text IS NULL OR c.student_id IN (SELECT student_id FROM students WHERE grade_level ~* ${gradeRe}))
           ) u
           WHERE TRIM(COALESCE(u.reason, '')) <> ''
             AND CAST(u.day AS DATE) BETWEEN CAST(${reasonFrom} AS DATE) AND CAST(${reasonTo} AS DATE)
@@ -936,7 +938,7 @@ async function loadDashboard(
           FROM health_case_reports c
           LEFT JOIN students  s ON s.student_id  = c.student_id
           LEFT JOIN employees e ON e.employee_id = c.employee_id
-          WHERE c.archived_at IS NULL
+          WHERE c.archived_at IS NULL AND (${gradeRe}::text IS NULL OR c.student_id IN (SELECT student_id FROM students WHERE grade_level ~* ${gradeRe}))
             -- Na-record (na-save) ngayong araw, oras ng Manila
             AND ((c.created_at AT TIME ZONE current_setting('TimeZone')) AT TIME ZONE 'Asia/Manila')::date = CAST(${today} AS DATE)
             -- Hindi kasama ang galing sa Clinic Visit (nasa "Clinic" na iyon)
@@ -1200,14 +1202,15 @@ export default async function DashboardPage({
             <main data-keep-shape className="min-w-0 space-y-6 p-4 pb-8 md:p-8">
                 <div className="flex items-center justify-end gap-3">
                     <NotificationBell items={[passwordRequestBell]} />
-                    <UserMenu displayName={displayName} roleName={roleName} avatar={me?.avatar} initials={(baseName || "U").charAt(0).toUpperCase()} />
+                    <UserMenu displayName={displayName} role={role} avatar={me?.avatar} initials={(baseName || "U").charAt(0).toUpperCase()} />
                 </div>
                 {banner}
             </main>
         );
     }
 
-    const data = await loadDashboard(isDentist, isDoctor, showEmployees, reasonRange, chartRange);
+    const gradeRe = await academicGradeRegex(session);
+    const data = await loadDashboard(isDentist, isDoctor, showEmployees, reasonRange, chartRange, gradeRe);
 
     // Mga card sa itaas. "hint" = maliit na paliwanag sa ibaba.
     // "alert" = may babala kapag may laman (hal. Pending: Needs attention).
@@ -1507,7 +1510,7 @@ export default async function DashboardPage({
                 />
             )}
 
-            <UserMenu displayName={displayName} roleName={roleName} avatar={me?.avatar} initials={initials} />
+            <UserMenu displayName={displayName} role={role} avatar={me?.avatar} initials={initials} />
         </header>
     );
 

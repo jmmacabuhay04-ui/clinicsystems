@@ -26,6 +26,7 @@ export type VisitRecord = {
     heart_rate: number | null;
     blood_pressure: string | null;
     temperature: number | null;
+    status: string | null;
 };
 
 
@@ -43,11 +44,18 @@ export async function getStudent(studentId: number) {
 
 export async function getVisits(studentId: number) {
     return prisma.$queryRaw<VisitRecord[]>`
-    SELECT record_id, visit_date, complaint, action_taken, attending_staff,
-           height_cm, weight_kg, heart_rate, blood_pressure, temperature
-    FROM health_records
-    WHERE student_id = ${studentId} AND archived_at IS NULL
-    ORDER BY visit_date DESC, record_id DESC
+    SELECT h.record_id, h.visit_date, h.complaint, h.action_taken, h.attending_staff,
+           h.height_cm, h.weight_kg, h.heart_rate, h.blood_pressure, h.temperature,
+           -- Status ng Health Case Report na nagawa mula sa visit na ito
+           (SELECT c.status FROM health_case_reports c
+            WHERE c.student_id = h.student_id
+              AND c.report_date = h.visit_date
+              AND LOWER(TRIM(c.complaint)) = LOWER(TRIM(h.complaint))
+              AND c.archived_at IS NULL
+            ORDER BY c.case_id LIMIT 1) AS status
+    FROM health_records h
+    WHERE h.student_id = ${studentId} AND h.archived_at IS NULL
+    ORDER BY h.visit_date DESC, h.record_id DESC
   `;
 }
 
