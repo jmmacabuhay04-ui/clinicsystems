@@ -3,7 +3,6 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Clock, Save, Smartphone } from "lucide-react";
 import { saveSessionSettings, type SessionState } from "@/features/settings/actions";
-import FlashMessage from "@/components/shared/flash-message";
 
 const initialState: SessionState = {};
 
@@ -20,20 +19,40 @@ export default function SessionForm({ twoFactor, minutes }: Props) {
     const saved = OPTIONS.includes(minutes as (typeof OPTIONS)[number]) ? (minutes as number) : 15;
     const [chosen, setChosen] = useState<number>(saved);
     const [state, formAction, pending] = useActionState(saveSessionSettings, initialState);
-    const [submitKey, setSubmitKey] = useState(0);
+    // Error at success: 3 segundo lang, may guhit sa ilalim na umiikli hanggang mawala.
+    // (Walang setState na direkta sa loob ng effect, para walang error sa React.)
+    const [hidden, setHidden] = useState<SessionState | null>(null);
+    const errorText = state.error && hidden !== state ? state.error : null;
+    const toast = state.success && !state.error && hidden !== state ? state.success : null;
+    useEffect(() => {
+        if (!state.success && !state.error) return;
+        const t = window.setTimeout(() => setHidden(state), 3000);
+        return () => window.clearTimeout(t);
+    }, [state]);
 
     return (
-        <form
-            action={(formData) => {
-                setSubmitKey((k) => k + 1);
-                formAction(formData);
-            }}
-            className="space-y-4"
-        >
-            {state.error && (
-                <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{state.error}</p>
+        <form action={formAction} className="space-y-4">
+            <style>{`@keyframes ss-toast-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }`}</style>
+            {errorText && (
+                <div className="relative overflow-hidden rounded-lg border border-red-200 bg-red-50">
+                    <p className="p-3 text-sm text-red-700">{errorText}</p>
+                    {/* Guhit sa ilalim: umiikli hanggang mawala (3 segundo) */}
+                    <span
+                        aria-hidden
+                        className="absolute bottom-0 left-0 h-1 w-full origin-left bg-red-400 [animation:ss-toast-bar_3s_linear_forwards]"
+                    />
+                </div>
             )}
-            {state.success && !state.error && <FlashMessage key={submitKey}>{state.success}</FlashMessage>}
+            {toast && (
+                <div role="status" className="relative overflow-hidden rounded-lg border border-green-200 bg-green-50">
+                    <p className="p-3 text-sm font-medium text-green-700">{toast}</p>
+                    {/* Guhit sa ilalim: umiikli hanggang mawala (3 segundo) */}
+                    <span
+                        aria-hidden
+                        className="absolute bottom-0 left-0 h-1 w-full origin-left bg-green-300 [animation:ss-toast-bar_3s_linear_forwards]"
+                    />
+                </div>
+            )}
 
             <fieldset className="rounded-lg border-2 border-[#cfe5d9] bg-[#f6faf8] p-4">
                 <div className="flex items-start gap-3">

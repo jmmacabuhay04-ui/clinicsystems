@@ -3,7 +3,6 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Check, Search, Send, X } from "lucide-react";
 import { issueSlip, type SlipState } from "@/features/referral-slips/actions";
-import FlashMessage from "@/components/shared/flash-message";
 import { ComplaintSelect } from "@/components/shared/tab-select";
 
 const initialState: SlipState = {};
@@ -61,13 +60,28 @@ const GATE_PASS_TEMPLATES = [
 
 export default function ReferralForm({ slipType, students, today, timeNow }: Props) {
     const [state, formAction, pending] = useActionState(issueSlip, initialState);
+    // Error at success: 3 segundo lang, may guhit sa ilalim na lumiliit habang nawawala.
+    // Sinusubaybayan kung aling state ang natapos na (hindi na kailangan ng setState sa effect body).
+    const [hiddenFor, setHiddenFor] = useState<unknown>(null);
+    const [shrinkFor, setShrinkFor] = useState<unknown>(null);
+    useEffect(() => {
+        if (!state.error && !state.success) return;
+        const start = setTimeout(() => setShrinkFor(state), 30);
+        const hide = setTimeout(() => setHiddenFor(state), 3000);
+        return () => {
+            clearTimeout(start);
+            clearTimeout(hide);
+        };
+    }, [state]);
+    const errorVisible = !!state.error && hiddenFor !== state;
+    const successVisible = !!state.success && !state.error && hiddenFor !== state;
+    const barShrink = shrinkFor === state;
     const [query, setQuery] = useState("");
     const [teacherName, setTeacherName] = useState("");
     const [subject, setSubject] = useState("");
     const [reason, setReason] = useState("");
     const [selected, setSelected] = useState<StudentOption | null>(null);
     const [open, setOpen] = useState(false);
-    const [submitKey, setSubmitKey] = useState(0);
     const boxRef = useRef<HTMLDivElement>(null);
 
     // Isara ang dropdown kapag nag-click sa labas
@@ -111,20 +125,29 @@ export default function ReferralForm({ slipType, students, today, timeNow }: Pro
     return (
         <>
             <form
-                action={(formData) => {
-                    setSubmitKey((k) => k + 1);
-                    formAction(formData);
-                }}
+                action={formAction}
                 // Huwag magmungkahi ang browser ng mga dating na-type (autofill bubble)
                 autoComplete="off"
                 className="space-y-5"
             >
-                {state.error && (
-                    <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                        {state.error}
-                    </p>
+                {state.error && errorVisible && (
+                    <div className="overflow-hidden rounded-lg border border-red-200 bg-red-50 text-sm text-red-700">
+                        <p className="p-3">{state.error}</p>
+                        <div
+                            className="h-1 bg-red-500 transition-[width] duration-[3000ms] ease-linear"
+                            style={{ width: barShrink ? "0%" : "100%" }}
+                        />
+                    </div>
                 )}
-                {state.success && !state.error && <FlashMessage key={submitKey}>{state.success}</FlashMessage>}
+                {successVisible && (
+                    <div role="status" className="overflow-hidden rounded-lg border border-green-200 bg-green-50 text-sm text-green-800">
+                        <p className="p-3">{state.success}</p>
+                        <div
+                            className="h-1 bg-green-600 transition-[width] duration-[3000ms] ease-linear"
+                            style={{ width: barShrink ? "0%" : "100%" }}
+                        />
+                    </div>
+                )}
 
                 <input type="hidden" name="slipType" value={slipType} />
                 <input type="hidden" name="slipDate" value={today} />

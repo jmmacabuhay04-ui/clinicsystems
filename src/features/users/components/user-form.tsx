@@ -1,10 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { UserPlus } from "lucide-react";
 import { createUser, type CreateUserState } from "@/features/users/actions";
 import PasswordInput from "@/components/shared/password-input";
-import FlashMessage from "@/components/shared/flash-message";
 import { ACADEMIC_CATEGORIES, ACADEMIC_CATEGORY_LABELS } from "@/lib/academic";
 
 const initialState: CreateUserState = {};
@@ -14,24 +13,45 @@ const fieldClass =
 
 export default function UserForm({ allowAdmin = false }: { allowAdmin?: boolean }) {
     const [state, formAction, pending] = useActionState(createUser, initialState);
-    // Nadadagdagan bawat submit para lumabas ulit ang 3-second message.
-    const [submitKey, setSubmitKey] = useState(0);
+    // Error at success: 3 segundo lang, may guhit sa ilalim na lumiliit habang nawawala.
+    // Sinusubaybayan kung aling state ang natapos na (hindi na kailangan ng setState sa effect body).
+    const [hiddenFor, setHiddenFor] = useState<unknown>(null);
+    const [shrinkFor, setShrinkFor] = useState<unknown>(null);
+    useEffect(() => {
+        if (!state.error && !state.success) return;
+        const start = setTimeout(() => setShrinkFor(state), 30);
+        const hide = setTimeout(() => setHiddenFor(state), 3000);
+        return () => {
+            clearTimeout(start);
+            clearTimeout(hide);
+        };
+    }, [state]);
+    const errorVisible = !!state.error && hiddenFor !== state;
+    const successVisible = !!state.success && !state.error && hiddenFor !== state;
+    const barShrink = shrinkFor === state;
 
     return (
         <form
-            action={(formData) => {
-                setSubmitKey((k) => k + 1);
-                formAction(formData);
-            }}
+            action={formAction}
             // Nasa loob ng modal (New Account): patayo ang mga field
             className="grid gap-4"
         >
-            {state.error && (
-                <p className="col-span-full rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{state.error}</p>
+            {errorVisible && (
+                <div className="col-span-full overflow-hidden rounded-lg border border-red-200 bg-red-50 text-sm text-red-700">
+                    <p className="p-3">{state.error}</p>
+                    <div
+                        className="h-1 bg-red-500 transition-[width] duration-[3000ms] ease-linear"
+                        style={{ width: barShrink ? "0%" : "100%" }}
+                    />
+                </div>
             )}
-            {state.success && !state.error && (
-                <div className="col-span-full">
-                    <FlashMessage key={submitKey}>{state.success}</FlashMessage>
+            {successVisible && (
+                <div role="status" className="col-span-full overflow-hidden rounded-lg border border-green-200 bg-green-50 text-sm text-green-800">
+                    <p className="p-3">{state.success}</p>
+                    <div
+                        className="h-1 bg-green-600 transition-[width] duration-[3000ms] ease-linear"
+                        style={{ width: barShrink ? "0%" : "100%" }}
+                    />
                 </div>
             )}
 

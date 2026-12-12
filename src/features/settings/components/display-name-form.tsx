@@ -10,24 +10,33 @@ const initialState: NameState = {};
 export default function DisplayNameForm() {
     const [state, formAction, pending] = useActionState(saveDisplayName, initialState);
 
-    // Green na notice sa loob ng form: may guhit sa ilalim na umiikli.
+    // Error at success: 3 segundo lang, may guhit sa ilalim na umiikli hanggang mawala.
     // Itinatago pagkalipas ng 3 segundo o kapag nag-type ulit.
     // (Walang setState na direkta sa loob ng effect, para walang error sa React.)
     const [hidden, setHidden] = useState<NameState | null>(null);
     const toast = state.success && hidden !== state ? state.success : null;
+    const errorText = state.error && hidden !== state ? state.error : null;
     useEffect(() => {
-        if (!state.success) return;
+        if (!state.success && !state.error) return;
         const t = window.setTimeout(() => setHidden(state), 3000);
         return () => window.clearTimeout(t);
     }, [state]);
 
     return (
         <form action={formAction} className="space-y-3">
-            {state.error && (
-                <p className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                    {state.error}
-                </p>
+            <style>{`@keyframes dn-toast-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }`}</style>
+            {errorText && (
+                <div className="relative overflow-hidden rounded-lg border border-red-200 bg-red-50">
+                    <p className="flex items-start gap-2 p-3 text-sm text-red-700">
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                        {errorText}
+                    </p>
+                    {/* Guhit sa ilalim: umiikli hanggang mawala (3 segundo) */}
+                    <span
+                        aria-hidden
+                        className="absolute bottom-0 left-0 h-1 w-full origin-left bg-red-400 [animation:dn-toast-bar_3s_linear_forwards]"
+                    />
+                </div>
             )}
             {toast && (
                 <div role="status" className="relative overflow-hidden rounded-lg border border-green-200 bg-green-50">
@@ -40,7 +49,6 @@ export default function DisplayNameForm() {
                         aria-hidden
                         className="absolute bottom-0 left-0 h-1 w-full origin-left bg-green-300 [animation:dn-toast-bar_3s_linear_forwards]"
                     />
-                    <style>{`@keyframes dn-toast-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }`}</style>
                 </div>
             )}
 
