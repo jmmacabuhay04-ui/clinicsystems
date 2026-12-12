@@ -30,6 +30,10 @@ type CaseRow = {
     from_visit?: boolean;
     /** Dental lang: ngipin */
     tooth?: string | null;
+    /** Grade level ng estudyante (para sa Academic Head) */
+    grade_level?: string | null;
+    /** Department ng empleyado (para sa Grade / Department column) */
+    department?: string | null;
 };
 
 /**
@@ -68,6 +72,7 @@ type Props = {
         type?: string;
         source?: string;
         diagnosis?: string;
+        grade?: string;
         q?: string;
         from?: string;
         to?: string;
@@ -136,6 +141,11 @@ function formatDate(date: Date) {
     return new Date(date).toISOString().slice(0, 10);
 }
 
+/** Estudyante: grade/level. Empleyado: department. */
+function gradeOrDepartment(c: CaseRow) {
+    return (c.patient_type === "employee" ? c.department : c.grade_level) ?? "—";
+}
+
 function fullName(c: CaseRow) {
     if (!c.last_name && !c.first_name) return "—";
     return `${c.first_name ?? ""} ${c.last_name ?? ""}`.trim();
@@ -173,6 +183,12 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
     if (!session) redirect("/login");
     // Academic Head: health report lang, read-only, student ng sariling category
     const academic = isAcademicHead(session.role);
+    // Admin: table lang, walang filters
+    const adminView = session.role === "admin";
+    // Academic Head at Admin: walang filters sa Report page
+    const hideFilters = academic || adminView;
+    // Walang Action column: academic head (read-only) at admin (view lang)
+    const noActions = academic || adminView;
     const gradeRe = await academicGradeRegex(session);
     const showHealth = canViewHealthRecords(session.role) || academic; // Admin, Nurse, Doctor, Academic Head
     const showDental = canViewDental(session.role) || academic; // Admin, Nurse, Dentist; Academic Head (read-only, sariling category)
@@ -220,6 +236,30 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
     const source = !isDental && rawSource in SOURCES ? rawSource : "";
     // Diagnosis (hal. Fever, Headache). Hindi case-sensitive ang paghahambing.
     const diagnosis = (params.diagnosis ?? "").trim().slice(0, 255);
+    // Grade filter para sa lahat ng account. Academic Head: sariling category lang (GRADE 7, FIRST YEAR, atbp.)
+    const gradeRows = academic
+        ? await prisma.$queryRaw<{ g: string }[]>`
+            SELECT DISTINCT UPPER(TRIM(grade_level)) AS g FROM students
+            WHERE archived_at IS NULL AND grade_level IS NOT NULL AND TRIM(grade_level) <> ''
+              AND (${gradeRe}::text IS NULL OR grade_level ~* ${gradeRe})
+          `
+        : [];
+    const gradeKey = (v: string) => v.trim().toLowerCase().replace(/^grade\s*/, "");
+    const gradeByKey = new Map<string, string>();
+    for (const r of gradeRows) {
+        const cur = gradeByKey.get(gradeKey(r.g));
+        if (!cur || (/^GRADE\s/.test(r.g) && !/^GRADE\s/.test(cur))) gradeByKey.set(gradeKey(r.g), r.g);
+    }
+    const YEAR_ORDER = ["FIRST", "SECOND", "THIRD", "FOURTH", "FIFTH"];
+    const gradeOrder = (v: string) => {
+        const k = gradeKey(v);
+        if (/^\d+$/.test(k)) return Number(k);
+        const i = YEAR_ORDER.findIndex((w) => v.toUpperCase().startsWith(w));
+        return 100 + (i === -1 ? YEAR_ORDER.length : i);
+    };
+    const gradeOptions = [...gradeByKey.values()].sort((a, b) => gradeOrder(a) - gradeOrder(b) || a.localeCompare(b));
+    const gradeParam = (params.grade ?? "").trim().slice(0, 60);
+    const grade = academic && gradeOptions.some((g) => g.toLowerCase() === gradeParam.toLowerCase()) ? gradeParam : "";
     const q = (params.q ?? "").trim();
     const from = cleanDate(params.from);
     const to = cleanDate(params.to);
@@ -237,6 +277,7 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
             type,
             source,
             diagnosis,
+            grade: academic ? grade : "",
             q,
             from,
             to,
@@ -261,6 +302,7 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
                COALESCE(s.student_number, e.employee_number) AS id_number,
                COALESCE(s.last_name, e.last_name)            AS last_name,
                COALESCE(s.first_name, e.first_name)          AS first_name,
+               s.grade_level, e.department,
                d.procedure_name AS complaint, d.visit_date AS report_date,
                d.dentist_name AS staff_name, d.status, d.tooth
         FROM dental_records d
@@ -275,6 +317,7 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
         AND (${from} = '' OR d.visit_date >= CAST(NULLIF(${from}, '') AS DATE))
         AND (${to} = '' OR d.visit_date <= CAST(NULLIF(${to}, '') AS DATE))
         AND (${gradeRe}::text IS NULL OR s.grade_level ~* ${gradeRe})
+        AND (${grade}::text = '' OR REGEXP_REPLACE(LOWER(TRIM(s.grade_level)), '^grade\\s*', '') = REGEXP_REPLACE(LOWER(TRIM(${grade})), '^grade\\s*', ''))
         AND (${q} = ''
             OR COALESCE(s.last_name, e.last_name) ILIKE ${like}
             OR COALESCE(s.first_name, e.first_name) ILIKE ${like}
@@ -298,6 +341,7 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
         AND (${from} = '' OR d.visit_date >= CAST(NULLIF(${from}, '') AS DATE))
         AND (${to} = '' OR d.visit_date <= CAST(NULLIF(${to}, '') AS DATE))
         AND (${gradeRe}::text IS NULL OR s.grade_level ~* ${gradeRe})
+        AND (${grade}::text = '' OR REGEXP_REPLACE(LOWER(TRIM(s.grade_level)), '^grade\\s*', '') = REGEXP_REPLACE(LOWER(TRIM(${grade})), '^grade\\s*', ''))
         AND (${q} = ''
             OR COALESCE(s.last_name, e.last_name) ILIKE ${like}
             OR COALESCE(s.first_name, e.first_name) ILIKE ${like}
@@ -314,6 +358,7 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
                COALESCE(s.student_number, e.employee_number) AS id_number,
                COALESCE(s.last_name, e.last_name)            AS last_name,
                COALESCE(s.first_name, e.first_name)          AS first_name,
+               s.grade_level, e.department,
                c.complaint, c.report_date, c.staff_name, c.status,
                -- Galing ba sa Clinic Visit? (parehong pasyente, petsa at reklamo)
                (EXISTS (SELECT 1 FROM health_records h
@@ -329,6 +374,7 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
         LEFT JOIN employees e ON e.employee_id = c.employee_id
         WHERE c.archived_at IS NULL
         AND (${gradeRe}::text IS NULL OR s.grade_level ~* ${gradeRe})
+        AND (${grade}::text = '' OR REGEXP_REPLACE(LOWER(TRIM(s.grade_level)), '^grade\\s*', '') = REGEXP_REPLACE(LOWER(TRIM(${grade})), '^grade\\s*', ''))
         AND (${status} = '' OR c.status = ${status})
         AND (${type} = ''
             OR (${type} = 'employee' AND c.employee_id IS NOT NULL)
@@ -369,6 +415,7 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
         LEFT JOIN employees e ON e.employee_id = c.employee_id
         WHERE c.archived_at IS NULL
         AND (${gradeRe}::text IS NULL OR s.grade_level ~* ${gradeRe})
+        AND (${grade}::text = '' OR REGEXP_REPLACE(LOWER(TRIM(s.grade_level)), '^grade\\s*', '') = REGEXP_REPLACE(LOWER(TRIM(${grade})), '^grade\\s*', ''))
         AND (${status} = '' OR c.status = ${status})
         AND (${type} = ''
             OR (${type} = 'employee' AND c.employee_id IS NOT NULL)
@@ -437,10 +484,12 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
             ? await prisma.$queryRaw<{ health: number; dental: number }[]>`
                 SELECT (SELECT COUNT(*) FROM health_case_reports c
                         LEFT JOIN students s ON s.student_id = c.student_id
-                        WHERE c.archived_at IS NULL AND (${gradeRe}::text IS NULL OR s.grade_level ~* ${gradeRe}))::int AS health,
+                        WHERE c.archived_at IS NULL AND (${gradeRe}::text IS NULL OR s.grade_level ~* ${gradeRe})
+        AND (${grade}::text = '' OR REGEXP_REPLACE(LOWER(TRIM(s.grade_level)), '^grade\\s*', '') = REGEXP_REPLACE(LOWER(TRIM(${grade})), '^grade\\s*', '')))::int AS health,
                        (SELECT COUNT(*) FROM dental_records d
                         LEFT JOIN students s ON s.student_id = d.student_id
-                        WHERE d.archived_at IS NULL AND (${gradeRe}::text IS NULL OR s.grade_level ~* ${gradeRe}))::int AS dental
+                        WHERE d.archived_at IS NULL AND (${gradeRe}::text IS NULL OR s.grade_level ~* ${gradeRe})
+        AND (${grade}::text = '' OR REGEXP_REPLACE(LOWER(TRIM(s.grade_level)), '^grade\\s*', '') = REGEXP_REPLACE(LOWER(TRIM(${grade})), '^grade\\s*', '')))::int AS dental
               `
             : [];
     const kindCounts = { health: kindRows[0]?.health ?? 0, dental: kindRows[0]?.dental ?? 0 };
@@ -453,16 +502,6 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
         const items: RowAction[] = [];
         if (isDental) {
             // Dental: buksan ang Dental Records tab ng pasyente, o i-edit ang dental record
-            if (c.id_number) {
-                items.push({
-                    label: "View Dental Record",
-                    href: `/dashboard/${c.patient_type}-health-records?${c.patient_type}=${encodeURIComponent(c.id_number)}&tab=dental`,
-                    title: "View dental record",
-                    message: `Open the dental record of ${fullName(c)}? This contains confidential medical information and your access will be recorded.`,
-                    confirmLabel: "View",
-                    icon: "view",
-                });
-            }
             items.push({
                 label: "View Report",
                 href: `${BASE}?kind=dental&record=${c.case_id}`,
@@ -483,19 +522,6 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
             }
             if (items.length === 0) return <span className="text-sm text-gray-600">—</span>;
             return <RowActionMenu actions={items} label={`Actions for ${c.case_number}`} />;
-        }
-        if (c.id_number) {
-            const isEmployee = c.patient_type === "employee";
-            items.push({
-                label: "View Health Record",
-                href: isEmployee
-                    ? `/dashboard/employee-health-records?employee=${encodeURIComponent(c.id_number)}`
-                    : `/dashboard/student-health-records?student=${encodeURIComponent(c.id_number)}`,
-                title: "View health record",
-                message: `Open the health record of ${fullName(c)}?`,
-                confirmLabel: "View",
-                icon: "view",
-            });
         }
         items.push({
             label: "View Report",
@@ -572,103 +598,117 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
             )}
 
             <section className="overflow-hidden rounded-xl border-2 border-[#cfe5d9] bg-white shadow-md shadow-[#15664f]/10">
-                {/* Filters */}
-                <form
-                    method="get"
-                    action={BASE}
-                    className={`grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 md:items-end md:p-5 ${isDental ? "xl:grid-cols-[minmax(0,1fr)_auto_10rem_11rem_9rem]" : "xl:grid-cols-[minmax(0,1fr)_auto_9rem_9rem_10rem_9rem]"}`}
-                >
-                    {isDental && showHealth && <input type="hidden" name="kind" value="dental" />}
-                    <label className="block space-y-1">
-                        <span className="text-sm font-medium text-gray-600">Search</span>
-                        <div className="relative">
-                            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-600" />
-                            <SearchInput
-                                name="q"
-                                defaultValue={q}
-                                autoComplete="off"
-                                placeholder="Name or ID..."
-                                suppressHydrationWarning
-                                className={`${fieldClass} pl-10 pr-3`}
-                            />
-                        </div>
-                    </label>
+                {/* Filters (wala para sa admin) */}
+                {!hideFilters && (
+                    <form
+                        method="get"
+                        action={BASE}
+                        className={`grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 md:items-end md:p-5 ${academic ? "lg:grid-cols-7" : isDental ? "lg:grid-cols-5" : "lg:grid-cols-6"}`}
+                    >
+                        {isDental && showHealth && <input type="hidden" name="kind" value="dental" />}
+                        <label className="block space-y-1 lg:col-span-full lg:max-w-md">
+                            <span className="text-sm font-medium text-gray-600">Search</span>
+                            <div className="relative">
+                                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-600" />
+                                <SearchInput
+                                    name="q"
+                                    defaultValue={q}
+                                    autoComplete="off"
+                                    placeholder="Name or ID..."
+                                    suppressHydrationWarning
+                                    className={`${fieldClass} pl-10 pr-3`}
+                                />
+                            </div>
+                        </label>
 
-                    {/* Buong hilera sa tablet para hindi maputol ang petsa */}
-                    <div className="min-w-0 space-y-1 sm:col-span-2 xl:col-span-1">
-                        <span className="block text-sm font-medium text-gray-600">Date Range</span>
-                        {/* Phone: magkatabi at pantay ang From at To */}
-                        <div className="grid grid-cols-2 gap-1.5 xl:flex xl:items-center">
-                            {(["from", "to"] as const).map((key) => {
-                                const value = key === "from" ? from : to;
-                                return (
-                                    <div key={key} className="relative min-w-0">
-                                        <CalendarDays className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-600" />
-                                        <AutoSubmitInput
-                                            type="date"
-                                            name={key}
-                                            defaultValue={value}
-                                            aria-label={key === "from" ? "From date" : "To date"}
-                                            className={`${fieldClass} relative w-full min-w-0 cursor-pointer pl-8 text-sm xl:w-40 ${value ? "pr-7" : "pr-2"} [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0`}
-                                        />
-                                        {value && (
-                                            <Link
-                                                href={hrefWith({ [key]: "", page: "" })}
-                                                aria-label="Clear date"
-                                                className="absolute right-1.5 top-1/2 z-10 -translate-y-1/2 rounded p-0.5 text-gray-600 hover:bg-gray-100 hover:text-gray-700"
-                                            >
-                                                <X className="h-3.5 w-3.5" />
-                                            </Link>
-                                        )}
-                                    </div>
-                                );
-                            })}
+                        {/* Buong hilera sa tablet para hindi maputol ang petsa */}
+                        <div className="min-w-0 space-y-1 sm:col-span-2 lg:col-span-2">
+                            <span className="block text-sm font-medium text-gray-600">Date Range</span>
+                            {/* Phone: magkatabi at pantay ang From at To */}
+                            <div className="grid grid-cols-2 gap-1.5 xl:flex xl:items-center">
+                                {(["from", "to"] as const).map((key) => {
+                                    const value = key === "from" ? from : to;
+                                    return (
+                                        <div key={key} className="relative min-w-0">
+                                            <CalendarDays className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-600" />
+                                            <AutoSubmitInput
+                                                type="date"
+                                                name={key}
+                                                defaultValue={value}
+                                                aria-label={key === "from" ? "From date" : "To date"}
+                                                className={`${fieldClass} relative w-full min-w-0 cursor-pointer pl-8 text-sm xl:w-40 ${value ? "pr-7" : "pr-2"} [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0`}
+                                            />
+                                            {value && (
+                                                <Link
+                                                    href={hrefWith({ [key]: "", page: "" })}
+                                                    aria-label="Clear date"
+                                                    className="absolute right-1.5 top-1/2 z-10 -translate-y-1/2 rounded p-0.5 text-gray-600 hover:bg-gray-100 hover:text-gray-700"
+                                                >
+                                                    <X className="h-3.5 w-3.5" />
+                                                </Link>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
                         </div>
-                    </div>
 
-                    {/* Health Report lang: kung saan galing ang report */}
-                    {!isDental && (
+                        {/* Health Report lang: kung saan galing ang report */}
+                        {!isDental && (
+                            <label className="block space-y-1">
+                                <span className="text-sm font-medium text-gray-600">Type of Case</span>
+                                <AutoSubmitSelect
+                                    name="source"
+                                    defaultValue={SOURCES[source] ?? ""}
+                                    options={Object.values(SOURCES)}
+                                    className={`${fieldClass} px-3`}
+                                />
+                            </label>
+                        )}
+
+                        {academic && (
+                            <label className="block space-y-1">
+                                <span className="text-sm font-medium text-gray-600">Grade</span>
+                                <AutoSubmitSelect
+                                    name="grade"
+                                    defaultValue={grade}
+                                    options={gradeOptions}
+                                    className={`${fieldClass} px-3`}
+                                />
+                            </label>
+                        )}
+
                         <label className="block space-y-1">
-                            <span className="text-sm font-medium text-gray-600">Type of Case</span>
+                            <span className="text-sm font-medium text-gray-600">Patient Type</span>
                             <AutoSubmitSelect
-                                name="source"
-                                defaultValue={SOURCES[source] ?? ""}
-                                options={Object.values(SOURCES)}
+                                name="type"
+                                defaultValue={TYPES[type] ?? ""}
+                                options={academic ? [TYPES.student] : Object.values(TYPES)}
                                 className={`${fieldClass} px-3`}
                             />
                         </label>
-                    )}
 
-                    <label className="block space-y-1">
-                        <span className="text-sm font-medium text-gray-600">Patient Type</span>
-                        <AutoSubmitSelect
-                            name="type"
-                            defaultValue={TYPES[type] ?? ""}
-                            options={academic ? [TYPES.student] : Object.values(TYPES)}
-                            className={`${fieldClass} px-3`}
-                        />
-                    </label>
+                        <label className="block space-y-1">
+                            <span className="text-sm font-medium text-gray-600">{isDental ? "Procedure" : "Diagnosis"}</span>
+                            <AutoSubmitSelect
+                                name="diagnosis"
+                                defaultValue={diagnosisOptions.find((d) => d.toLowerCase() === diagnosis.toLowerCase()) ?? ""}
+                                options={diagnosisOptions}
+                                className={`${fieldClass} px-3`}
+                            />
+                        </label>
 
-                    <label className="block space-y-1">
-                        <span className="text-sm font-medium text-gray-600">{isDental ? "Procedure" : "Diagnosis"}</span>
-                        <AutoSubmitSelect
-                            name="diagnosis"
-                            defaultValue={diagnosisOptions.find((d) => d.toLowerCase() === diagnosis.toLowerCase()) ?? ""}
-                            options={diagnosisOptions}
-                            className={`${fieldClass} px-3`}
-                        />
-                    </label>
-
-                    <label className="block space-y-1">
-                        <span className="text-sm font-medium text-gray-600">Status</span>
-                        <AutoSubmitSelect
-                            name="status"
-                            defaultValue={statusStyles[status]?.label ?? ""}
-                            options={statusList.map((s) => statusStyles[s].label)}
-                            className={`${fieldClass} px-3`}
-                        />
-                    </label>
-                </form>
+                        <label className="block space-y-1">
+                            <span className="text-sm font-medium text-gray-600">Status</span>
+                            <AutoSubmitSelect
+                                name="status"
+                                defaultValue={statusStyles[status]?.label ?? ""}
+                                options={statusList.map((s) => statusStyles[s].label)}
+                                className={`${fieldClass} px-3`}
+                            />
+                        </label>
+                    </form>
+                )}
 
                 {reports.length === 0 ? (
                     <p className="border-t border-gray-100 p-8 text-center text-sm text-gray-600">
@@ -685,7 +725,7 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
                                         <ReportIdBadge c={c} />
                                         <div className="flex shrink-0 items-center gap-1">
                                             <StatusBadge status={c.status} />
-                                            {!academic && actions(c)}
+                                            {!noActions && actions(c)}
                                         </div>
                                     </div>
                                     <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -695,6 +735,7 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
                                     <p className="mt-1 text-sm text-gray-600">
                                         {c.complaint}
                                     </p>
+                                    <p className="text-sm text-gray-600">{c.patient_type === "employee" ? "Department" : "Grade / Level"}: {gradeOrDepartment(c)}</p>
                                     <p className="text-sm text-gray-600">{formatDate(c.report_date)}</p>
                                 </li>
                             ))}
@@ -703,25 +744,22 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
                         {/* DESKTOP: table */}
                         <div className="hidden overflow-x-auto md:block">
                             {/* Fixed layout + fixed column widths: hindi na gumagalaw ang table kapag nagpalit ng report o filter */}
-                            <table className={`w-full table-fixed text-left text-sm ${academic ? "[&_td]:px-6 [&_th]:px-6" : ""}`}>
+                            <table className="w-full table-fixed text-left text-sm [&_td]:px-6 [&_th]:px-6">
                                 <colgroup>
-                                    <col className="w-[11%]" />
-                                    <col className="w-[11%]" />
-                                    <col className="w-[21%]" />
-                                    <col className="w-[10%]" />
-                                    <col className="w-[27%]" />
-                                    <col className="w-[13%]" />
-                                    {!academic && <col className="w-[7%]" />}
+                                    {(noActions ? [11, 11, 17, 13, 10, 25, 13] : [10, 10, 17, 11, 9, 23, 12, 9]).map((w, i) => (
+                                        <col key={i} style={{ width: `${w}%` }} />
+                                    ))}
                                 </colgroup>
                                 <thead className="border-y border-gray-200 bg-[#f6faf8] text-gray-600">
                                     <tr>
                                         <th className="whitespace-nowrap px-5 py-3 font-semibold">Report ID</th>
                                         <th className="whitespace-nowrap px-5 py-3 font-semibold">Date</th>
                                         <th className="px-5 py-3 font-semibold">Patient Name</th>
+                                        <th className="px-5 py-3 font-semibold">{academic ? "Grade / Level" : "Grade / Department"}</th>
                                         <th className="px-5 py-3 font-semibold">Type</th>
                                         <th className="px-5 py-3 font-semibold">{isDental ? "Procedure" : "Diagnosis"}</th>
                                         <th className="px-5 py-3 font-semibold">Status</th>
-                                        {!academic && <th className="px-5 py-3 font-semibold">Action</th>}
+                                        {!noActions && <th className="px-5 py-3 font-semibold">Action</th>}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -735,6 +773,7 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
                                                 <p className="text-gray-900">{fullName(c)}</p>
                                                 {c.id_number && <p className="text-sm text-gray-600">{c.id_number}</p>}
                                             </td>
+                                            <td className={`px-5 py-4 text-gray-600 ${c.patient_type === "employee" ? "break-words" : "whitespace-nowrap"}`}>{gradeOrDepartment(c)}</td>
                                             {/* Sariling column ang Type para pantay-pantay ang badge */}
                                             <td className="px-5 py-4">
                                                 <TypeBadge type={c.patient_type} />
@@ -745,7 +784,7 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
                                             <td className="px-5 py-4">
                                                 <StatusBadge status={c.status} />
                                             </td>
-                                            {!academic && <td className="whitespace-nowrap px-5 py-4">{actions(c)}</td>}
+                                            {!noActions && <td className="whitespace-nowrap px-5 py-4">{actions(c)}</td>}
                                         </tr>
                                     ))}
                                 </tbody>

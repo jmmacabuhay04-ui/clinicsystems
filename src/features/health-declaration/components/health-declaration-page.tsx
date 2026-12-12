@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Pencil, Archive } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth/session";
 import { canManageRecords, canViewHealthRecords } from "@/lib/permissions";
@@ -187,6 +187,8 @@ export default async function HealthDeclarationPage({ searchParams }: Props) {
             <div className="min-w-0 space-y-4 lg:space-y-6">
                 {!selected && (
                     <PersonPicker
+                        canEdit={canEdit}
+
                         base={BASE}
                         status={status}
                         subLabel="Student No. · Year Level"

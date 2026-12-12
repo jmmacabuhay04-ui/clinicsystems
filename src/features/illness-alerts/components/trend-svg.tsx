@@ -146,6 +146,22 @@ export function TrendSvg({
                         />
                         {/* Linya bawat pagitan ng dalawang araw. Kapag 0 ang dalawang dulo (walang kaso),
                                 gray ang guhit sa ibaba para hindi magmukhang may kulay na linya sa 0. */}
+                        {/* Isang araw lang: tatsulok (mula baseline pakaliwa, sa tuktok ng araw, pabalik sa baseline) */}
+                        {data.length === 1 && (
+                            <path
+                                d={
+                                    data[0][s.key] === 0
+                                        ? `M${L},${baseY} L${W - R},${baseY}`
+                                        : `M${L},${baseY} L${x(0)},${y(data[0][s.key])} L${W - R},${baseY}`
+                                }
+                                fill="none"
+                                stroke={data[0][s.key] === 0 ? "#d1d5db" : s.color}
+                                strokeWidth={data[0][s.key] === 0 ? 2 : main ? 3 : 2.5}
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                pointerEvents="none"
+                            />
+                        )}
                         {data.slice(1).map((d, i) => {
                             const a = data[i][s.key];
                             const b = d[s.key];

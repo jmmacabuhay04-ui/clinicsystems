@@ -38,6 +38,8 @@ type Props = {
     archiveKind?: "student" | "employee" | "dental" | "declaration";
     /** Pangalan ng query param ng edit page, hal. "student" o "employee" */
     editParam?: string;
+    /** False = view lang (walang Open form at Archive) */
+    canEdit?: boolean;
 };
 
 export default function PersonPicker({
@@ -54,6 +56,7 @@ export default function PersonPicker({
     archiveAction,
     archiveKind,
     editParam = "student",
+    canEdit = true,
 }: Props) {
     const onFile = items.filter((i) => i.hasForm).length;
     const filters = [
@@ -122,7 +125,7 @@ export default function PersonPicker({
                                     <p className="truncate text-sm text-gray-600">{item.sub}</p>
                                     <StatusBadge hasForm={item.hasForm} onFileLabel={onFileLabel} />
                                 </div>
-                                <OpenButton item={item} confirmTitle={confirmTitle} archiveAction={archiveAction} archiveKind={archiveKind} editParam={editParam} base={base} />
+                                <OpenButton item={item} confirmTitle={confirmTitle} archiveAction={archiveAction} archiveKind={archiveKind} editParam={editParam} base={base} canEdit={canEdit} />
                             </li>
                         ))}
                     </ul>
@@ -154,7 +157,7 @@ export default function PersonPicker({
                                             <StatusBadge hasForm={item.hasForm} onFileLabel={onFileLabel} />
                                         </td>
                                         <td className="px-5 py-3 text-right">
-                                            <OpenButton item={item} confirmTitle={confirmTitle} archiveAction={archiveAction} archiveKind={archiveKind} editParam={editParam} base={base} />
+                                            <OpenButton item={item} confirmTitle={confirmTitle} archiveAction={archiveAction} archiveKind={archiveKind} editParam={editParam} base={base} canEdit={canEdit} />
                                         </td>
                                     </tr>
                                 ))}
@@ -189,6 +192,7 @@ function OpenButton({
     archiveKind,
     editParam,
     base,
+    canEdit,
 }: {
     item: PickerItem;
     confirmTitle: string;
@@ -196,6 +200,7 @@ function OpenButton({
     archiveKind?: "student" | "employee" | "dental" | "declaration";
     editParam: string;
     base: string;
+    canEdit: boolean;
 }) {
     const editHref = `${base}/edit?${editParam}=${encodeURIComponent(item.key)}`;
     const actions: RowAction[] = [
@@ -230,7 +235,10 @@ function OpenButton({
             fields: { kind: archiveKind, personNumber: item.key },
         });
     }
-    return <RowActionMenu actions={actions} />;
+    // View lang: Open form at Archive ang nakatago; kung wala nang aksyon, walang ⋮ menu
+    const visible = canEdit ? actions : actions.filter((a) => a.label === "View form");
+    if (visible.length === 0) return null;
+    return <RowActionMenu actions={visible} />;
 }
 
 // "Back to list" na link sa itaas ng form kapag may napiling tao
