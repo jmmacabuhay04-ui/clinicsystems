@@ -189,7 +189,7 @@ export default function PortalNav({ basePath, roleLabel, fullName, initials, ava
                     </div>
 
                     {/* Gitna: tabs (desktop lang) */}
-                    <nav aria-label={`${roleLabel} navigation`} className="hidden items-center gap-1 xl:flex">
+                    <nav aria-label={`${roleLabel} navigation`} className="hidden min-w-0 items-center gap-0.5 xl:flex">
                         {visibleTabs.map((tab) => {
                             const href = `${basePath}/${tab.path}`;
                             const active = isActive(href);
@@ -201,7 +201,7 @@ export default function PortalNav({ basePath, roleLabel, fullName, initials, ava
                                     aria-current={active ? "page" : undefined}
                                     // Iisang kapal ng font (semibold) sa lahat ng tab para hindi lumapad o kumitid
                                     // ang tab kapag napili, kaya hindi gumagalaw ang nav.
-                                    className={`inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors ${active
+                                    className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold transition-colors ${active
                                         ? "bg-amber-400 text-[#14532D] shadow-sm"
                                         : "text-white/85 hover:bg-white/10 hover:text-white"
                                         }`}
