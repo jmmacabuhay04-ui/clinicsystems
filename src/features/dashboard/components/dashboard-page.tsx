@@ -1196,6 +1196,31 @@ export default async function DashboardPage({
         tone: "amber" as const,
     };
 
+    // Medical Certificate (Doctor): clinic certificate na kakalabas lang sa 2-day hold (huling 7 araw)
+    let releasedCertificates = 0;
+    if (role === "doctor") {
+        try {
+            const rows = await prisma.$queryRaw<{ total: number }[]>`
+                SELECT COUNT(*)::int AS total FROM student_medical_certificates
+                WHERE source = 'clinic'
+                  AND archived_at IS NULL
+                  AND uploaded_by = ${Number(session.userId)}
+                  AND created_at <= NOW() - INTERVAL '1 day'
+                  AND created_at >= NOW() - INTERVAL '8 days'
+            `;
+            releasedCertificates = Number(rows[0]?.total ?? 0);
+        } catch {
+            releasedCertificates = 0;
+        }
+    }
+    const certificateBell = {
+        label: "Medical Certificates",
+        hint: "Clinic certificates now available for release",
+        count: releasedCertificates,
+        href: "/dashboard/student-health-records",
+        tone: "green" as const,
+    };
+
     // IT Technician: welcome banner + bell ng Password Requests (walang clinic data)
     if (isItTech) {
         return (
@@ -1479,7 +1504,8 @@ export default async function DashboardPage({
             {/* Bell (walang bell ang admin):
                 - Doctor: pending case reports
                 - Nurse: pending case reports + dental follow-ups + password requests
-                - Dentist: dental follow-ups */}
+                - Dentist: dental follow-ups
+                - Doctor: medical certificates na available na para i-release */}
             {role !== "admin" && role !== "academic_head" && (
                 <NotificationBell
                     items={[
@@ -1506,6 +1532,7 @@ export default async function DashboardPage({
                             ]
                             : []),
                         ...(role === "nurse" ? [passwordRequestBell] : []),
+                        ...(role === "doctor" ? [certificateBell] : []),
                     ]}
                 />
             )}

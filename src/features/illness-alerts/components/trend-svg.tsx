@@ -39,8 +39,7 @@ export function trendGeometry(data: DayPoint[], W: number, H: number, dentalOnly
 
     // Gilid ay 0, 2, 4, 6, ... (laging kita ang Outbreak line)
     const peak = Math.max(0, ...data.flatMap((d) => series.map((s) => d[s.key])));
-    // Dentist: walang Warning/Outbreak na guhit, kaya batay lang sa pinakamataas na bilang (min 6)
-    const top = Math.max(dentalOnly ? 6 : OUTBREAK_PER_DAY + 2, Math.ceil((peak + 1) / 2) * 2);
+    const top = Math.max(OUTBREAK_PER_DAY + 2, Math.ceil((peak + 1) / 2) * 2);
     const step = top <= 20 ? 2 : Math.ceil(top / 8 / 2) * 2;
     const yMax = Math.ceil(top / step) * step;
     const ticks = Array.from({ length: yMax / step + 1 }, (_, i) => i * step);
@@ -93,12 +92,11 @@ export function TrendSvg({
     const every = Math.max(1, Math.ceil(data.length / (small ? 5 : 7)));
     const fs = small ? 15 : 14; // laki ng text sa loob ng chart
 
-    const thresholds = dentalOnly
-        ? []
-        : [
-            { value: WARNING_PER_DAY, label: `Warning · ${WARNING_PER_DAY}`, color: "#f59e0b" },
-            { value: OUTBREAK_PER_DAY, label: `Outbreak · ${OUTBREAK_PER_DAY}`, color: "#dc2626" },
-        ];
+    // Warning at Outbreak na guhit: para sa lahat ng account (visit, case report, dental)
+    const thresholds = [
+        { value: WARNING_PER_DAY, label: `Warning · ${WARNING_PER_DAY}`, color: "#f59e0b" },
+        { value: OUTBREAK_PER_DAY, label: `Outbreak · ${OUTBREAK_PER_DAY}`, color: "#dc2626" },
+    ];
 
     return (
         <svg viewBox={`0 0 ${W} ${H}`} className={className} role="img" aria-label="Clinic visits, health reports and dental reports per day">

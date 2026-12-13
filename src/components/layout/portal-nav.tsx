@@ -38,12 +38,13 @@ function ToothIcon({ className, strokeWidth = 2 }: { className?: string; strokeW
 
 type TabIcon = LucideIcon | typeof ToothIcon;
 
-const tabs: { path: string; label: string; icon: TabIcon }[] = [
+const tabs: { path: string; label: string; icon: TabIcon; studentOnly?: boolean }[] = [
     { path: "dashboard", label: "Overview", icon: LayoutDashboard },
     { path: "visits", label: "My Visits", icon: ClipboardList },
     { path: "case-reports", label: "Case Reports", icon: FileText },
     { path: "dental", label: "Dental", icon: ToothIcon },
     { path: "vitals", label: "Vitals", icon: Activity },
+    { path: "certificates", label: "Certificates", icon: FileText, studentOnly: true },
     { path: "profile", label: "Profile", icon: User },
 ];
 
@@ -93,6 +94,7 @@ export default function PortalNav({ basePath, roleLabel, fullName, initials, ava
     const userRef = useRef<HTMLDivElement>(null);
 
     const homeHref = `${basePath}/dashboard`;
+    const visibleTabs = tabs.filter((t) => !t.studentOnly || basePath === "/student");
     const profileHref = `${basePath}/profile`;
     const changePasswordHref = `${basePath}/change-password`;
     const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
@@ -188,7 +190,7 @@ export default function PortalNav({ basePath, roleLabel, fullName, initials, ava
 
                     {/* Gitna: tabs (desktop lang) */}
                     <nav aria-label={`${roleLabel} navigation`} className="hidden items-center gap-1 xl:flex">
-                        {tabs.map((tab) => {
+                        {visibleTabs.map((tab) => {
                             const href = `${basePath}/${tab.path}`;
                             const active = isActive(href);
                             const Icon = tab.icon;
@@ -329,7 +331,7 @@ export default function PortalNav({ basePath, roleLabel, fullName, initials, ava
                 <div className="relative z-10 flex min-h-0 flex-1 flex-col">
                     <nav aria-label={`${roleLabel} navigation`} className="flex-1 overflow-y-auto overscroll-contain px-3 py-3 [scrollbar-color:rgb(255_255_255/0.35)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]">
                         <p className="px-3 pb-1 pt-1 text-sm font-medium uppercase tracking-[0.14em] text-white/40">Menu</p>
-                        {tabs.map((tab) => {
+                        {visibleTabs.map((tab) => {
                             const href = `${basePath}/${tab.path}`;
                             const active = isActive(href);
                             const Icon = tab.icon;

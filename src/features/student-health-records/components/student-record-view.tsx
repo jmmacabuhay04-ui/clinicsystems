@@ -31,10 +31,10 @@ import MedicalCertificateActions from "@/features/medical-certificates/component
 import { FileText } from "lucide-react";
 import { fileNameMatchesStudent } from "@/features/medical-certificates/match";
 import MedicalCertificateIssue from "@/features/medical-certificates/components/medical-certificate-issue";
+import { clinicReleaseAt, isReleaseLocked } from "@/features/medical-certificates/release-hold";
 
 const BASE = "/dashboard/student-health-records";
 const CASES = "/dashboard/health-case-reports";
-const ARCHIVE = "/dashboard/archive-records";
 
 const STATUS_STYLES: Record<string, string> = {
     pending: "bg-yellow-100 text-yellow-800",
@@ -155,6 +155,8 @@ type Props = {
     certificatesIssue?: boolean;
     /** Nurse lang ang puwedeng mag-upload ng certificate */
     certificatesUpload?: boolean;
+    /** Doctor: view lang sa na-upload ng nurse */
+    viewOnlyUploads?: boolean;
     /** Itago ang "Open form" links (view-only, hal. Academic Head) */
     hideFormLinks?: boolean;
     /** Confidential notes: admin lang (undefined = walang button) */
@@ -260,6 +262,7 @@ function CertificateRows({
     archived = false,
     canManage = true,
     canDelete = true,
+    viewOnlyUploads = false,
 }: {
     studentId: number;
     rows: CertificateRow[];
@@ -267,11 +270,15 @@ function CertificateRows({
     archived?: boolean;
     canManage?: boolean;
     canDelete?: boolean;
+    /** Doctor: view lang sa na-upload ng nurse (walang Download, Archive, Delete) */
+    viewOnlyUploads?: boolean;
 }) {
     return (
         <ul className="divide-y divide-gray-100">
             {rows.map((c, i) => {
                 const when = archived && c.archived_at ? c.archived_at : c.created_at;
+                // Clinic certificate: 1 araw bago ma-release (View/Download)
+                const release = c.source === "clinic" ? clinicReleaseAt(new Date(c.created_at)) : null;
                 const date = new Date(when).toLocaleDateString("en-PH", {
                     timeZone: "Asia/Manila",
                     year: "numeric",
@@ -317,6 +324,13 @@ function CertificateRows({
                                 archived={archived}
                                 canManage={canManage}
                                 allowDelete={canDelete && c.source !== "clinic" && !fileNameMatchesStudent(c.file_name, studentName.first, studentName.last)}
+                                locked={isReleaseLocked(release)}
+                                viewOnly={viewOnlyUploads && c.source !== "clinic"}
+                                releaseLabel={
+                                    release
+                                        ? release.toLocaleDateString("en-PH", { timeZone: "Asia/Manila", year: "numeric", month: "short", day: "numeric" })
+                                        : null
+                                }
                             />
                         </div>
                     </li>
@@ -669,7 +683,7 @@ function DentalTable({
     );
 }
 
-function ArchiveTable({ items, showRestoreLink = true }: { items: ArchivedItem[]; showRestoreLink?: boolean }) {
+function ArchiveTable({ items }: { items: ArchivedItem[] }) {
     if (items.length === 0) return <Empty>No archived records for this student.</Empty>;
 
     return (
@@ -715,13 +729,6 @@ function ArchiveTable({ items, showRestoreLink = true }: { items: ArchivedItem[]
                     </tbody>
                 </table>
             </div>
-            {showRestoreLink && (
-                <p className="border-t border-gray-100 px-4 py-3 text-right text-sm">
-                    <Link href={ARCHIVE} className="font-medium text-[#15664f] hover:underline">
-                        Go to Archive Records to restore
-                    </Link>
-                </p>
-            )}
         </div>
     );
 }
@@ -745,6 +752,7 @@ export default function StudentRecordView({
     certificatesDelete = true,
     certificatesIssue = false,
     certificatesUpload = false,
+    viewOnlyUploads = false,
     hideFormLinks = false,
     confidentialNotes,
     backHref,
@@ -1343,6 +1351,7 @@ export default function StudentRecordView({
                                 studentName={{ first: student.first_name, last: student.last_name }}
                                 canManage={certificatesManage}
                                 canDelete={certificatesDelete}
+                                viewOnlyUploads={viewOnlyUploads}
                             />
                         )}
                     </div>
@@ -1352,7 +1361,7 @@ export default function StudentRecordView({
 
             {tab === "archive" && (
                 <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-                    <ArchiveTable items={archivedShown} showRestoreLink={!hidePersonal && !dentalOnly} />
+                    <ArchiveTable items={archivedShown} />
                 </div>
             )}
         </main>

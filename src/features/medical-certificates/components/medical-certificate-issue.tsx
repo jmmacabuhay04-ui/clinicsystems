@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FilePlus } from "lucide-react";
 import ConfirmButton from "@/components/shared/confirm-button";
@@ -11,32 +11,34 @@ type Props = {
     studentLabel: string;
 };
 
-// Doctor/nurse: mag-isyu ng clinic medical certificate (PDF) para sa estudyante.
+type CertificateInput = { purpose: string; remarks: string; specialty: string };
+
+// Doctor: mag-isyu ng clinic medical certificate. Muna'y preview (view lang); naka-save lang kapag pinindot ang Save.
 export default function MedicalCertificateIssue({ studentId, studentLabel }: Props) {
     const router = useRouter();
     const [open, setOpen] = useState(false);
     const [purpose, setPurpose] = useState("");
     const [remarks, setRemarks] = useState("");
+    const [specialty, setSpecialty] = useState("");
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [printData, setPrintData] = useState<CertificateData | null>(null);
+    const [pending, setPending] = useState<CertificateInput | null>(null);
+    const [previewData, setPreviewData] = useState<CertificateData | null>(null);
+    const [previewError, setPreviewError] = useState<string | null>(null);
     const [, startTransition] = useTransition();
 
-    // Pagkatapos ma-issue, lumalabas agad ang print dialog ng certificate.
-    useEffect(() => {
-        if (!printData) return;
-        const t = setTimeout(() => window.print(), 150);
-        return () => clearTimeout(t);
-    }, [printData]);
+    const endpoint = `/api/medical-certificate/${studentId}?clinic=1`;
 
+    // Hakbang 1: preview lang, hindi pa naka-save
     async function issue() {
         setSaving(true);
         setError(null);
+        const input: CertificateInput = { purpose, remarks, specialty };
         try {
-            const res = await fetch(`/api/medical-certificate/${studentId}?clinic=1`, {
+            const res = await fetch(endpoint, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ purpose, remarks }),
+                body: JSON.stringify({ ...input, preview: true }),
             });
             if (!res.ok) {
                 setError((await res.text()) || `Failed (HTTP ${res.status}). Please try again.`);
@@ -46,8 +48,12 @@ export default function MedicalCertificateIssue({ studentId, studentLabel }: Pro
             setOpen(false);
             setPurpose("");
             setRemarks("");
-            if (data.certificate) setPrintData(data.certificate);
-            startTransition(() => router.refresh());
+            setSpecialty("");
+            if (data.certificate) {
+                setPending(input);
+                setPreviewError(null);
+                setPreviewData(data.certificate);
+            }
         } catch {
             setError("Could not reach the server. Please try again.");
         } finally {
@@ -55,9 +61,77 @@ export default function MedicalCertificateIssue({ studentId, studentLabel }: Pro
         }
     }
 
+    // Save: dito pa lang ise-save sa record
+    async function save() {
+        if (!pending) return;
+        setSaving(true);
+        setPreviewError(null);
+        try {
+            const res = await fetch(endpoint, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(pending),
+            });
+            if (!res.ok) {
+                setPreviewError((await res.text()) || `Failed (HTTP ${res.status}). Please try again.`);
+                return;
+            }
+            setPending(null);
+            setPreviewData(null);
+            startTransition(() => router.refresh());
+        } catch {
+            setPreviewError("Could not reach the server. Please try again.");
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    // Cancel: walang na-save
+    function cancelPreview() {
+        setPending(null);
+        setPreviewData(null);
+        setPreviewError(null);
+    }
+
     return (
         <>
-            {printData && <CertificatePrintSheet data={printData} />}
+            {previewData && (
+                <div
+                    style={{
+                        position: "fixed",
+                        inset: 0,
+                        zIndex: 9998,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        padding: "16px",
+                        backgroundColor: "rgba(0,0,0,0.45)",
+                    }}
+                >
+                    <div className="max-h-[90vh] w-full max-w-[900px] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+                        <CertificatePrintSheet data={previewData} preview />
+                        {previewError && <p className="mt-4 text-sm text-red-600">{previewError}</p>}
+                        <div className="mt-6 flex justify-end gap-3">
+                            <button
+                                type="button"
+                                onClick={cancelPreview}
+                                disabled={saving}
+                                className="h-10 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                onClick={save}
+                                disabled={saving}
+                                className="h-10 rounded-lg bg-[#15664f] px-5 text-sm font-semibold text-white hover:bg-[#0f5140] disabled:opacity-60"
+                            >
+                                {saving ? "Saving..." : "Save"}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             <button
                 type="button"
@@ -84,7 +158,7 @@ export default function MedicalCertificateIssue({ studentId, studentLabel }: Pro
                     <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
                         <h2 className="text-lg font-semibold text-gray-900">Issue clinic certificate</h2>
                         <p className="mt-1 text-sm text-gray-600">
-                            For {studentLabel}. The certificate is saved to this record as a PDF.
+                            For {studentLabel}. You can preview it first, then Save or Cancel.
                         </p>
                         <form
                             onSubmit={(e) => {
@@ -101,6 +175,17 @@ export default function MedicalCertificateIssue({ studentId, studentLabel }: Pro
                                     value={purpose}
                                     onChange={(e) => setPurpose(e.target.value)}
                                     placeholder="e.g. School clearance"
+                                    className="h-10 w-full rounded-lg border border-gray-300 px-3 text-sm"
+                                />
+                            </label>
+                            <label className="block space-y-1">
+                                <span className="text-sm font-medium text-gray-700">Specialty of the doctor *</span>
+                                <input
+                                    required
+                                    maxLength={100}
+                                    value={specialty}
+                                    onChange={(e) => setSpecialty(e.target.value)}
+                                    placeholder="e.g. Pediatrician"
                                     className="h-10 w-full rounded-lg border border-gray-300 px-3 text-sm"
                                 />
                             </label>
@@ -125,13 +210,13 @@ export default function MedicalCertificateIssue({ studentId, studentLabel }: Pro
                                     Cancel
                                 </button>
                                 <ConfirmButton
-                                    title="Issue this certificate?"
-                                    message={`Issue a clinic medical certificate for ${studentLabel}?`}
-                                    confirmLabel="Issue"
-                                    disabled={saving || !purpose.trim()}
+                                    title="Preview this certificate?"
+                                    message={`Preview the clinic medical certificate for ${studentLabel}? It is not saved until you press Save.`}
+                                    confirmLabel="Preview"
+                                    disabled={saving || !purpose.trim() || !specialty.trim()}
                                     className="h-10 rounded-lg bg-[#15664f] px-5 text-sm font-semibold text-white hover:bg-[#0f5140] disabled:opacity-60"
                                 >
-                                    {saving ? "Issuing..." : "Issue"}
+                                    {saving ? "Loading..." : "Preview"}
                                 </ConfirmButton>
                             </div>
                         </form>

@@ -555,12 +555,18 @@ export default async function IllnessAlertsPage({ searchParams }: Props) {
     const shortDate = (key: string) =>
         new Date(`${key}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
     // Bawat araw: ilang tao ang may sakit + ilang record (clinic visit / case report)
+    // Alert: bawat kategorya (clinic visit, case report, dental) ay may sariling bilang ng tao sa araw.
+    // Ang pinakamataas sa tatlo ang binibilang para sa Warning (10+) at Outbreak (15+).
+    const personsOf = (rows: { patient_type?: string | null; id_number?: string | null }[]) =>
+        new Set(rows.map((c) => `${c.patient_type}:${c.id_number ?? "?"}`)).size;
     const dayStats = (key: string) => {
         const dayCases = cases.filter((c) => keyOf(new Date(c.date)) === key);
-        const people = new Set(dayCases.map((c) => `${c.patient_type}:${c.id_number ?? "?"}`));
+        const visitPersons = personsOf(dayCases.filter((c) => c.source === "visit"));
+        const reportPersons = personsOf(dayCases.filter((c) => c.source === "report"));
+        const dentalPersons = personsOf(dentalRows.filter((r) => r.day === key));
         return {
             key,
-            count: people.size,
+            count: Math.max(visitPersons, reportPersons, dentalPersons),
             visitCount: dayCases.filter((c) => c.source === "visit").length,
             reportCount: dayCases.filter((c) => c.source === "report").length,
         };
@@ -643,16 +649,12 @@ export default async function IllnessAlertsPage({ searchParams }: Props) {
     // Busiest day decides the alert level
     const peak = daily.reduce((best, d) => (d.count > best.count ? d : best), daily[0]);
     const level = levelOf(peak.count);
-    // "Highest Persons in a Day" card: kasama na ang DENTAL (lahat ng pumunta sa clinic).
-    // Ang Warning / Outbreak (alert level) ay sakit lang pa rin (walang dental), gaya ng dati.
+    // "Highest Persons in a Day": CLINIC lang ang binibilang (kapareho ng alert level at banner).
+    // Ang dental ay ipinapakita lang sa hint (hal. "+ 3 dental"), hindi nagti-trigger ng Warning / Outbreak.
     const allDayStats = (key: string) => {
         const d = dayStats(key);
         const dental = dentalRows.filter((r) => r.day === key);
-        const people = new Set([
-            ...cases.filter((c) => keyOf(new Date(c.date)) === key).map((c) => `${c.patient_type}:${c.id_number ?? "?"}`),
-            ...dental.map((r) => `${r.patient_type === "employee" ? "employee" : "student"}:${r.id_number ?? "?"}`),
-        ]);
-        return { ...d, dentalCount: dental.length, count: people.size };
+        return { ...d, dentalCount: dental.length };
     };
     let busiest = allDayStats(rangeStart);
     for (let k = addDays(rangeStart, 1); k <= rangeEnd; k = addDays(k, 1)) {
@@ -681,7 +683,7 @@ export default async function IllnessAlertsPage({ searchParams }: Props) {
         for (let k = rangeStart; k <= rangeEnd; k = addDays(k, 1)) {
             const day = whoCases.filter((c) => keyOf(new Date(c.date)) === k);
             const dental = whoDental.filter((c) => keyOf(new Date(c.date)) === k);
-            const people = new Set([...day, ...dental].map((c) => `${c.patient_type}:${c.id_number ?? "?"}`));
+            const people = new Set(day.map((c) => `${c.patient_type}:${c.id_number ?? "?"}`));
             if (people.size > printBusiest.count) {
                 printBusiest = {
                     ...printBusiest,
@@ -769,9 +771,14 @@ export default async function IllnessAlertsPage({ searchParams }: Props) {
             valueClass: "text-gray-900",
         },
         {
-            label: "Top Illness",
-            value: breakdown[0]?.illness ?? "—",
-            hint: breakdown[0] ? `${breakdown[0].count} case${breakdown[0].count === 1 ? "" : "s"}` : "No cases yet",
+            // Dentist: dental procedure ang laman (walang clinic cases na nakikita)
+            label: dentalOnly ? "Top Procedure" : "Top Illness",
+            value: shownBreakdown[0]?.illness ?? "—",
+            hint: shownBreakdown[0]
+                ? `${shownBreakdown[0].count} ${dentalOnly ? "record" : "case"}${shownBreakdown[0].count === 1 ? "" : "s"}`
+                : dentalOnly
+                    ? "No dental records yet"
+                    : "No cases yet",
             icon: Thermometer,
             box: "bg-[#3fae86]",
             tint: "bg-[#3fae86]/15 text-[#2a8a67]",
@@ -787,45 +794,6 @@ export default async function IllnessAlertsPage({ searchParams }: Props) {
             valueClass: current.text,
         },
     ];
-
-    // Dentist: dental lang ang mga card
-    if (dentalOnly) {
-        const procCounts = new Map<string, number>();
-        for (const r of dentalRows) {
-            const name = (r.procedure_name ?? "").trim() || "Dental";
-            procCounts.set(name, (procCounts.get(name) ?? 0) + 1);
-        }
-        const topProc = [...procCounts.entries()].sort((a, b) => b[1] - a[1])[0];
-        const followUps = dentalRows.filter((r) => (r.status ?? "").toLowerCase() === "follow-up").length;
-        const completed = dentalRows.length - followUps;
-        const patients = new Set(dentalRows.map((r) => `${r.patient_type}:${r.id_number ?? "?"}`)).size;
-        stats.splice(
-            0,
-            stats.length,
-            {
-                ...stats[0],
-                label: `Dental Reports This ${unit}`,
-                value: String(dentalRows.length),
-                hint: `${completed} completed · ${followUps} follow-up`,
-            },
-            { ...stats[1], label: "Highest Patients in a Day" },
-            {
-                ...stats[2],
-                label: "Top Procedure",
-                value: topProc?.[0] ?? "—",
-                hint: topProc ? `${topProc[1]} record${topProc[1] === 1 ? "" : "s"}` : "No dental records yet",
-            },
-            {
-                ...stats[3],
-                label: "Patients Seen",
-                value: String(patients),
-                hint: `Students and employees this ${unit.toLowerCase()}`,
-                box: "bg-[#15664f]",
-                tint: "bg-[#15664f]/10 text-[#15664f]",
-                valueClass: "text-gray-900",
-            },
-        );
-    }
 
     const card = "rounded-xl border-2 border-[#cfe5d9] bg-white shadow-md shadow-[#15664f]/10";
 

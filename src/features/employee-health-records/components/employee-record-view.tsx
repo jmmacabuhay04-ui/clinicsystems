@@ -26,7 +26,6 @@ import { bmiLabel, formatDate, show } from "@/features/student-health-records/fo
 
 const BASE = "/dashboard/employee-health-records";
 const CASES = "/dashboard/health-case-reports";
-const ARCHIVE = "/dashboard/archive-records";
 
 const STATUS_STYLES: Record<string, string> = {
     pending: "bg-yellow-100 text-yellow-800",
@@ -565,7 +564,7 @@ function DentalTable({
     );
 }
 
-function ArchiveTable({ items, showRestoreLink = true }: { items: ArchivedItem[]; showRestoreLink?: boolean }) {
+function ArchiveTable({ items }: { items: ArchivedItem[] }) {
     if (items.length === 0) return <Empty>No archived records for this employee.</Empty>;
 
     return (
@@ -611,13 +610,6 @@ function ArchiveTable({ items, showRestoreLink = true }: { items: ArchivedItem[]
                     </tbody>
                 </table>
             </div>
-            {showRestoreLink && (
-                <p className="border-t border-gray-100 px-4 py-3 text-right text-sm">
-                    <Link href={ARCHIVE} className="font-medium text-[#15664f] hover:underline">
-                        Go to Archive Records to restore
-                    </Link>
-                </p>
-            )}
         </div>
     );
 }
@@ -1165,7 +1157,7 @@ export default function EmployeeRecordView({
 
             {tab === "archive" && (
                 <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-                    <ArchiveTable items={archivedShown} showRestoreLink={!hidePersonal && !dentalOnly} />
+                    <ArchiveTable items={archivedShown} />
                 </div>
             )}
         </main>

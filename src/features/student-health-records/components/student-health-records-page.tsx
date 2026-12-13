@@ -314,10 +314,11 @@ export default async function StudentHealthRecordsPage({ searchParams }: Props) 
                     historyOnly={historyOnly}
                     recordId={recordId}
                     certificates={certificates}
-                    certificatesManage={session.role === "doctor"}
+                    certificatesManage={session.role === "doctor" || session.role === "nurse"}
                     certificatesDelete={session.role === "nurse"}
                     certificatesIssue={session.role === "doctor"}
                     certificatesUpload={session.role === "nurse"}
+                    viewOnlyUploads={session.role === "doctor"}
                     backHref={historyOnly ? "/dashboard" : listHref(requestedPage)}
                     canEdit={canEdit}
                     canEditStudent={canAddStudent}

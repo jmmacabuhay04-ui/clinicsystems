@@ -51,7 +51,7 @@ async function issueClinicCertificateInner(
     // Doctor lang ang puwedeng mag-issue ng clinic certificate
     if (session.role !== "doctor") return text("Forbidden", 403);
 
-    let body: { purpose?: unknown; remarks?: unknown };
+    let body: { purpose?: unknown; remarks?: unknown; specialty?: unknown; preview?: unknown };
     try {
         body = await req.json();
     } catch {
@@ -59,9 +59,15 @@ async function issueClinicCertificateInner(
     }
     const purpose = typeof body.purpose === "string" ? body.purpose.trim() : "";
     const remarks = typeof body.remarks === "string" ? body.remarks.trim() : "";
+    const specialty = typeof body.specialty === "string" ? body.specialty.trim() : "";
     if (!purpose || purpose.length > 200 || remarks.length > 500) {
         return text("Purpose is required (max 200 characters). Remarks max 500 characters.", 400);
     }
+    if (!specialty || specialty.length > 100) {
+        return text("Specialty is required (max 100 characters).", 400);
+    }
+    // preview: ibabalik lang ang datos para makita; hindi pa naka-save hangga't walang Save
+    const previewOnly = body.preview === true;
 
     const rows = await prisma.$queryRaw<
         {
@@ -140,8 +146,7 @@ async function issueClinicCertificateInner(
                 gap: 110,
             },
             { text: "______________________________", size: 11, align: "right", gap: 4 },
-            { text: "MEDICAL CONSULTANT PHYSICIAN", size: 11, bold: true, align: "right", gap: 0 },
-            { text: `Category: ${category}`, size: 10, align: "right", gap: 0 },
+            { text: specialty.toUpperCase(), size: 11, bold: true, align: "right", gap: 0 },
         ],
         {
             header: {
@@ -153,25 +158,28 @@ async function issueClinicCertificateInner(
         },
     );
 
-    const fileName = safeFileName(`clinic-certificate-${s.student_number}-${new Date().toISOString().slice(0, 10)}.pdf`);
-    await prisma.$executeRaw`
-        INSERT INTO student_medical_certificates
-            (student_id, file_name, mime_type, file_size, file_data, uploaded_by, source)
-        VALUES
-            (${id}, ${fileName}, ${"application/pdf"}, ${pdf.length}, ${pdf}, ${Number(session.userId)}, ${"clinic"})
-    `;
+    if (!previewOnly) {
+        const fileName = safeFileName(`clinic-certificate-${s.student_number}-${new Date().toISOString().slice(0, 10)}.pdf`);
+        await prisma.$executeRaw`
+            INSERT INTO student_medical_certificates
+                (student_id, file_name, mime_type, file_size, file_data, uploaded_by, source)
+            VALUES
+                (${id}, ${fileName}, ${"application/pdf"}, ${pdf.length}, ${pdf}, ${Number(session.userId)}, ${"clinic"})
+        `;
 
-    await logAccess(
-        { userId: Number(session.userId), role: session.role, name: String(session.username ?? "") },
-        "student_health_record",
-        id,
-        "create",
-        "clinic medical certificate issued",
-    );
+        await logAccess(
+            { userId: Number(session.userId), role: session.role, name: String(session.username ?? "") },
+            "student_health_record",
+            id,
+            "create",
+            "clinic medical certificate issued",
+        );
+    }
 
     // Ibinabalik din ang datos para sa print copy (PrintHeader ng school) sa browser.
     return NextResponse.json({
         ok: true,
+        saved: !previewOnly,
         certificate: {
             name: fullName,
             ageSex,
@@ -180,6 +188,7 @@ async function issueClinicCertificateInner(
             diagnosis,
             purpose,
             remarks,
+            specialty,
         },
     });
 }
@@ -267,14 +276,14 @@ export async function GET(req: Request, { params }: { params: Promise<{ studentI
     // ?id=<certificate id> para sa partikular na upload (Medical Certificate tab); kung wala, ang pinakabago.
     const certId = Number(new URL(req.url).searchParams.get("id")) || 0;
     const rows = certId
-        ? await prisma.$queryRaw<{ file_name: string; mime_type: string; file_data: Buffer }[]>`
-            SELECT file_name, mime_type, file_data
+        ? await prisma.$queryRaw<{ file_name: string; mime_type: string; file_data: Buffer; source: string; created_at: Date }[]>`
+            SELECT file_name, mime_type, file_data, source, created_at
             FROM student_medical_certificates
             WHERE student_id = ${id} AND id = ${certId}
             LIMIT 1
         `
-        : await prisma.$queryRaw<{ file_name: string; mime_type: string; file_data: Buffer }[]>`
-            SELECT file_name, mime_type, file_data
+        : await prisma.$queryRaw<{ file_name: string; mime_type: string; file_data: Buffer; source: string; created_at: Date }[]>`
+            SELECT file_name, mime_type, file_data, source, created_at
             FROM student_medical_certificates
             WHERE student_id = ${id} AND archived_at IS NULL
             ORDER BY created_at DESC, id DESC
@@ -282,6 +291,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ studentI
         `;
     const cert = rows[0];
     if (!cert) return text("No medical certificate found.", 404);
+    // Doctor: view lang sa na-upload ng nurse (walang download)
+    if (!inline && session.role === "doctor" && cert.source !== "clinic") return text("Forbidden", 403);
+    // Clinic certificate: hindi pa ma-release hangga't hindi lumipas ang 1 araw mula sa issue
+    if (cert.source === "clinic" && Date.now() < new Date(cert.created_at).getTime() + 1 * 24 * 60 * 60 * 1000) {
+        return text("This certificate is not yet available for release.", 403);
+    }
 
     await logAccess(
         { userId: Number(session.userId), role: session.role, name: String(session.username ?? "") },
@@ -300,10 +315,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ studentI
     });
 }
 
-// PATCH ?id=<certificate id> na may body {"archived": true|false}: i-archive o i-restore ang upload (doctor lang).
+// PATCH ?id=<certificate id> na may body {"archived": true|false}: i-archive o i-restore ang certificate (nurse at doctor).
 export async function PATCH(req: Request, { params }: { params: Promise<{ studentId: string }> }) {
     const session = await getSession();
-    if (!session || session.role !== "doctor") return text("Forbidden", 403);
+    if (!session || (session.role !== "doctor" && session.role !== "nurse")) return text("Forbidden", 403);
 
     const id = Number((await params).studentId);
     const certId = Number(new URL(req.url).searchParams.get("id")) || 0;

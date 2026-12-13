@@ -13,6 +13,12 @@ type Props = {
     allowDelete?: boolean;
     /** Nurse lang: Archive, Restore, at Delete */
     canManage?: boolean;
+    /** Clinic certificate pa lang sa 2-day hold: naka-disable ang View at Download (kinukwenta sa server) */
+    locked?: boolean;
+    /** Petsa ng release, ipapakita kapag naka-lock */
+    releaseLabel?: string | null;
+    /** View lang: walang Download, Archive, at Delete */
+    viewOnly?: boolean;
 };
 
 const buttonClass =
@@ -24,7 +30,7 @@ const deleteClass =
     "inline-flex items-center gap-1.5 text-sm font-medium text-red-600 hover:underline disabled:opacity-60";
 
 // View, Download, at Archive/Restore ng isang medical certificate (nurse lang). Lahat may confirmation.
-export default function MedicalCertificateActions({ studentId, certId, archived, allowDelete = false, canManage = true }: Props) {
+export default function MedicalCertificateActions({ studentId, certId, archived, allowDelete = false, canManage = true, locked = false, releaseLabel = null, viewOnly = false }: Props) {
     const router = useRouter();
     const [pending, setPending] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -82,39 +88,46 @@ export default function MedicalCertificateActions({ studentId, certId, archived,
 
     return (
         <>
-            <form
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    openView();
-                }}
-            >
-                <ConfirmButton
-                    title="Open certificate?"
-                    message="This certificate will open in a new tab."
-                    confirmLabel="Open"
-                    className={buttonClass}
-                >
-                    <Eye className="h-4 w-4" />
-                    View
-                </ConfirmButton>
-            </form>
-            <form
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    download();
-                }}
-            >
-                <ConfirmButton
-                    title="Download certificate?"
-                    message="This certificate will be saved to your device."
-                    confirmLabel="Download"
-                    className={buttonClass}
-                >
-                    <Download className="h-4 w-4" />
-                    Download
-                </ConfirmButton>
-            </form>
-            {canManage && (
+            {locked && <span className="text-xs font-medium text-amber-700">Available {releaseLabel ?? ""}</span>}
+            {!locked && (
+                <>
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            openView();
+                        }}
+                    >
+                        <ConfirmButton
+                            title="Open certificate?"
+                            message="This certificate will open in a new tab."
+                            confirmLabel="Open"
+                            className={buttonClass}
+                        >
+                            <Eye className="h-4 w-4" />
+                            View
+                        </ConfirmButton>
+                    </form>
+                    {!viewOnly && (
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                download();
+                            }}
+                        >
+                            <ConfirmButton
+                                title="Download certificate?"
+                                message="This certificate will be saved to your device."
+                                confirmLabel="Download"
+                                className={buttonClass}
+                            >
+                                <Download className="h-4 w-4" />
+                                Download
+                            </ConfirmButton>
+                        </form>
+                    )}
+                </>
+            )}
+            {canManage && !viewOnly && (
                 <form
                     onSubmit={(e) => {
                         e.preventDefault();
@@ -137,7 +150,7 @@ export default function MedicalCertificateActions({ studentId, certId, archived,
                     </ConfirmButton>
                 </form>
             )}
-            {allowDelete && (
+            {allowDelete && !viewOnly && (
                 <form
                     onSubmit={(e) => {
                         e.preventDefault();

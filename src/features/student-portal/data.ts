@@ -94,3 +94,15 @@ export async function getStudentDental(studentId: number) {
     ORDER BY visit_date DESC, dental_id DESC
   `;
 }
+
+export type CertificateFile = { id: number; file_name: string; created_at: Date };
+
+// Medical certificate na in-upload ng nurse (hindi kasama ang clinic-issued).
+export async function getStudentCertificates(studentId: number) {
+    return prisma.$queryRaw<CertificateFile[]>`
+    SELECT id, file_name, created_at
+    FROM student_medical_certificates
+    WHERE student_id = ${studentId} AND archived_at IS NULL AND (source IS NULL OR source <> 'clinic')
+    ORDER BY created_at DESC, id DESC
+  `;
+}
