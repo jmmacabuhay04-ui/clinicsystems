@@ -49,7 +49,16 @@ const canonAction = (a: string) => (a === "create" ? "update" : a);
 
 // Print: ipinapakita ang pangalan ng form (Student Health Form, atbp.); iba, ang record type
 // Medical certificate (upload, issue, view, download, archive, delete): nakikilala sa detail
+const PRINT_FORM_LABELS: Record<string, string> = {
+    student_health_record: "Student Health Form",
+    employee_health_record: "Employee Health Form",
+    health_declaration: "Health Declaration",
+    dental_record: "Dental Health Form",
+};
+
 const recordLabel = (l: { action: string; detail: string | null; record_type: string }) => {
+    // Unahin ang record type; ang lumang logs na "Printed form" ang detail ay hindi na ipapakita
+    if (l.action === "print" && PRINT_FORM_LABELS[l.record_type]) return PRINT_FORM_LABELS[l.record_type];
     if (l.action === "print" && l.detail) return l.detail;
     if (l.detail && /medical certificate/i.test(l.detail)) return "Medical Certificate";
     return TYPE_LABELS[l.record_type] ?? l.record_type;
