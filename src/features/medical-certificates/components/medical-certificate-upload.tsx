@@ -7,7 +7,9 @@ import { AlertTriangle, CheckCircle, Upload } from "lucide-react";
 import { fileNameMatchesStudent } from "../match";
 
 type Props = {
-    studentId: number;
+    studentId?: number;
+    /** Base URL ng API; kapag wala, ang student endpoint ang gagamitin */
+    endpoint?: string;
     /** Pangalan at student number para sa confirmation (hal. "Juan Dela Cruz (2022-001)") */
     studentLabel: string;
     studentFirst: string;
@@ -16,8 +18,9 @@ type Props = {
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
-export default function MedicalCertificateUpload({ studentId, studentLabel, studentFirst, studentLast }: Props) {
+export default function MedicalCertificateUpload({ studentId, endpoint, studentLabel, studentFirst, studentLast }: Props) {
     const router = useRouter();
+    const url = endpoint ?? `/api/medical-certificate/${studentId}`;
     const inputRef = useRef<HTMLInputElement>(null);
     const [error, setError] = useState<string | null>(null);
     const [uploading, setUploading] = useState(false);
@@ -31,7 +34,7 @@ export default function MedicalCertificateUpload({ studentId, studentLabel, stud
         try {
             const body = new FormData();
             body.append("file", file);
-            const res = await fetch(`/api/medical-certificate/${studentId}`, { method: "POST", body });
+            const res = await fetch(url, { method: "POST", body });
             if (!res.ok) {
                 setError((await res.text()) || "Upload failed.");
                 return;

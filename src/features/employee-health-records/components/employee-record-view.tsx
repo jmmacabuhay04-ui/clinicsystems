@@ -4,10 +4,12 @@ import Link from "next/link";
 import RecordAvatar from "@/components/shared/record-avatar";
 import {
     Activity,
+    AlertTriangle,
     Archive,
     ArrowLeft,
     CalendarDays,
     ClipboardCheck,
+    FileText,
     HeartPulse,
     Pencil,
     Ruler,
@@ -23,6 +25,11 @@ import { archiveEmployeeRecord } from "@/features/employee-health-records/record
 import { archiveEmployee } from "@/features/employee-health-records/employee-actions";
 import { PAST_HISTORY } from "@/features/employee-health-form/form-data";
 import { bmiLabel, formatDate, show } from "@/features/student-health-records/format";
+import MedicalCertificateUpload from "@/features/medical-certificates/components/medical-certificate-upload";
+import MedicalCertificateActions from "@/features/medical-certificates/components/medical-certificate-actions";
+import { fileNameMatchesStudent } from "@/features/medical-certificates/match";
+import MedicalCertificateIssue from "@/features/medical-certificates/components/medical-certificate-issue";
+import { clinicReleaseAt, isReleaseLocked } from "@/features/medical-certificates/release-hold";
 
 const BASE = "/dashboard/employee-health-records";
 const CASES = "/dashboard/health-case-reports";
@@ -103,7 +110,16 @@ type VisitItem = {
     status: string | null;
 };
 
-export type RecordTab = "history" | "cases" | "dental" | "archive";
+export type RecordTab = "history" | "cases" | "dental" | "certificates" | "archive";
+
+/** Medical certificate ng employee (galing sa employee_medical_certificates). */
+export type EmployeeCertRow = {
+    id: number;
+    file_name: string;
+    source: string;
+    created_at: Date;
+    archived_at: Date | null;
+};
 
 /** Isang dental record ng pasyente (para sa Dental Records tab). */
 export type DentalRow = {
@@ -139,6 +155,15 @@ type Props = {
     hidePersonal?: boolean;
     /** Dentist: Dental Records tab lang ang makikita (walang health history / case reports) */
     dentalOnly?: boolean;
+    /** Medical Certificate tab: hindi para sa Dentist at Admin */
+    showCertificates?: boolean;
+    certificates?: EmployeeCertRow[];
+    /** Nurse: mag-upload lang */
+    certificatesUpload?: boolean;
+    /** Doctor: mag-issue ng clinic certificate */
+    certificatesIssue?: boolean;
+    /** Doctor: view lang sa na-upload (walang Download, Archive, Delete) */
+    viewOnlyCertificates?: boolean;
 };
 
 // ------------------------------------------------------------------ small parts
@@ -634,6 +659,11 @@ export default function EmployeeRecordView({
     canArchiveRecords = true,
     hidePersonal = false,
     dentalOnly = false,
+    showCertificates = false,
+    certificates = [],
+    certificatesUpload = false,
+    certificatesIssue = false,
+    viewOnlyCertificates = false,
 }: Props) {
     // Walang dental access (hal. Doctor): huwag ipakita ang Dental Records tab
     const requestedTab: RecordTab = !showDental && rawTab === "dental" ? "history" : rawTab;
@@ -885,6 +915,7 @@ export default function EmployeeRecordView({
         { key: "history", label: "Clinic Visit", count: clinicVisits.length },
         { key: "cases", label: "Case Reports", count: cases.length },
         ...(showDental ? [{ key: "dental" as const, label: "Dental Records", count: dental.length }] : []),
+        ...(showCertificates ? [{ key: "certificates" as const, label: "Medical Certificate", count: certificates.filter((c) => !c.archived_at).length }] : []),
         ...(hidePersonal ? [] : [{ key: "archive" as const, label: "Archive Logs", count: archivedShown.length }]),
     ];
     // Dentist: Dental Records lang
@@ -1154,6 +1185,121 @@ export default function EmployeeRecordView({
                     </section>
                 </>
             )}
+
+            {tab === "certificates" && showCertificates && (() => {
+                const endpoint = `/api/employee-medical-certificate/${employee.employee_id}`;
+                const activeCerts = certificates.filter((c) => !c.archived_at);
+                const archivedCerts = certificates.filter((c) => c.archived_at);
+                const rowFor = (c: EmployeeCertRow, i: number, isArchived = false) => {
+                    const isClinic = c.source === "clinic";
+                    const release = isClinic ? clinicReleaseAt(new Date(c.created_at)) : null;
+                    const date = new Date(c.created_at).toLocaleDateString("en-PH", {
+                        timeZone: "Asia/Manila",
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                    });
+                    const mismatch = !isClinic && !fileNameMatchesStudent(c.file_name, employee.first_name, employee.last_name);
+                    return (
+                        <li key={c.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex min-w-0 items-center gap-3">
+                                <div className="shrink-0 rounded-full bg-[#e8f3ef] p-2 text-[#15664f]">
+                                    <FileText className="h-4 w-4" />
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="truncate text-sm font-medium text-gray-900">{c.file_name}</p>
+                                    <p className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                                        <span>{isArchived ? "Archived" : isClinic ? "Issued" : "Uploaded"} {date}</span>
+                                        {isClinic && (
+                                            <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">Clinic</span>
+                                        )}
+                                        {mismatch && (
+                                            <span
+                                                title="The file name does not contain this employee's name. Check the file before keeping it."
+                                                className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800"
+                                            >
+                                                <AlertTriangle className="h-3 w-3" />
+                                                Name mismatch
+                                            </span>
+                                        )}
+                                        {i === 0 && (
+                                            <span className="rounded-full bg-[#e8f3ef] px-2 py-0.5 font-semibold text-[#15664f]">Latest</span>
+                                        )}
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="flex shrink-0 flex-wrap items-center gap-4 sm:justify-end">
+                                <MedicalCertificateActions
+                                    endpoint={endpoint}
+                                    certId={c.id}
+                                    archived={isArchived}
+                                    canManage={certificatesUpload}
+                                    allowDelete={mismatch}
+                                    locked={isReleaseLocked(release)}
+                                    viewOnly={viewOnlyCertificates && !isClinic}
+                                    releaseLabel={
+                                        release
+                                            ? release.toLocaleDateString("en-PH", { timeZone: "Asia/Manila", year: "numeric", month: "short", day: "numeric" })
+                                            : null
+                                    }
+                                />
+                            </div>
+                        </li>
+                    );
+                };
+                return (
+                    <section className="space-y-6">
+                        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border-2 border-[#cfe5d9] bg-white p-5 shadow-md shadow-[#15664f]/10">
+                            <div className="flex min-w-0 items-center gap-3">
+                                <div className="shrink-0 rounded-full bg-[#e8f3ef] p-2.5 text-[#15664f]">
+                                    <FileText className="h-5 w-5" />
+                                </div>
+                                <div className="min-w-0">
+                                    <h2 className="text-lg font-semibold text-[#10523f]">Medical Certificate</h2>
+                                    <p className="text-sm text-gray-600">
+                                        Certificates issued outside the school. {activeCerts.length} active
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-4">
+                                {certificatesIssue && (
+                                    <MedicalCertificateIssue
+                                        endpoint={endpoint}
+                                        studentLabel={`${fullName} (${employee.employee_number})`}
+                                    />
+                                )}
+                                {certificatesUpload && (
+                                    <MedicalCertificateUpload
+                                        endpoint={endpoint}
+                                        studentLabel={`${fullName} (${employee.employee_number})`}
+                                        studentFirst={employee.first_name}
+                                        studentLast={employee.last_name}
+                                    />
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="overflow-hidden rounded-xl border-2 border-[#cfe5d9] bg-white shadow-md shadow-[#15664f]/10">
+                            {activeCerts.length === 0 ? (
+                                <p className="p-8 text-center text-sm text-gray-600">No medical certificate uploaded yet.</p>
+                            ) : (
+                                <ul className="divide-y divide-gray-100">{activeCerts.map((c, i) => rowFor(c, i))}</ul>
+                            )}
+                        </div>
+
+                        {certificatesUpload && archivedCerts.length > 0 && (
+                            <details className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+                                <summary className="cursor-pointer p-4 text-sm font-medium text-gray-700">
+                                    Archived certificates ({archivedCerts.length})
+                                </summary>
+                                <ul className="divide-y divide-gray-100 border-t border-gray-100">
+                                    {archivedCerts.map((c, i) => rowFor(c, i, true))}
+                                </ul>
+                            </details>
+                        )}
+                    </section>
+                );
+            })()}
 
             {tab === "archive" && (
                 <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">

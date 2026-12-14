@@ -1,0 +1,2 @@
+// Ang logic ng employee medical certificate ay nasa src/features/medical-certificates/employee-handlers.ts
+export { GET, POST, PATCH, DELETE } from "@/features/medical-certificates/employee-handlers";

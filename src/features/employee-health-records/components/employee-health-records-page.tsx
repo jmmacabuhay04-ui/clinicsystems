@@ -10,6 +10,7 @@ import EmployeeRecordView, {
     type ArchivedItem,
     type CaseRow,
     type DentalRow,
+    type EmployeeCertRow,
     type EmployeeExtras,
     type RecordRow,
     type RecordTab,
@@ -28,6 +29,9 @@ import {
 
 const BASE = "/dashboard/employee-health-records";
 const PAGE_SIZE = 20;
+
+// Medical certificate: nurse (upload) at doctor (view lang). Hindi para sa dentist at admin.
+const showCertificatesFor = (role: string) => role === "nurse" || role === "doctor";
 
 type EmployeeRow = {
     employee_id: number;
@@ -76,7 +80,9 @@ export default async function EmployeeHealthRecordsPage({ searchParams }: Props)
     // ?record=123 (galing sa dashboard): iyon lang na record ang ipapakita
     const recordId = Number(params.record) || 0;
     const tab: RecordTab =
-        params.tab === "cases" || params.tab === "dental" || params.tab === "archive" ? params.tab : "history";
+        params.tab === "cases" || params.tab === "dental" || params.tab === "archive" || params.tab === "certificates"
+            ? params.tab
+            : "history";
 
     const canEditRecords = canManageRecords(session.role);
     const canEditEmployees = canManageStudents(session.role);
@@ -115,7 +121,7 @@ export default async function EmployeeHealthRecordsPage({ searchParams }: Props)
             );
         }
 
-        const [records, cases, extrasRows, archivedVisits, archivedCases, dental, archivedDental] = await Promise.all([
+        const [records, cases, extrasRows, archivedVisits, archivedCases, dental, archivedDental, certificates] = await Promise.all([
             prisma.$queryRaw<RecordRow[]>`
         SELECT h.record_id, h.visit_date, h.complaint, h.action_taken, h.attending_staff,
                h.height_cm, h.weight_kg, h.heart_rate, h.blood_pressure, h.temperature,
@@ -166,6 +172,15 @@ export default async function EmployeeHealthRecordsPage({ searchParams }: Props)
         FROM dental_records
         WHERE employee_id = ${selected.employee_id} AND archived_at IS NOT NULL
       `,
+            // Medical Certificate tab (hindi para sa Dentist at Admin)
+            showCertificatesFor(session.role)
+                ? prisma.$queryRaw<EmployeeCertRow[]>`
+        SELECT id, file_name, source, created_at, archived_at
+        FROM employee_medical_certificates
+        WHERE employee_id = ${selected.employee_id}
+        ORDER BY created_at DESC, id DESC
+      `
+                : Promise.resolve([] as EmployeeCertRow[]),
         ]);
 
         // --- Audit log (RA 10173) ---
@@ -223,6 +238,11 @@ export default async function EmployeeHealthRecordsPage({ searchParams }: Props)
                 canArchiveRecords={!["doctor", "dentist"].includes(session.role)}
                 hidePersonal={session.role === "admin"}
                 dentalOnly={dentalOnly}
+                showCertificates={showCertificatesFor(session.role)}
+                certificates={certificates}
+                certificatesUpload={session.role === "nurse"}
+                certificatesIssue={session.role === "doctor"}
+                viewOnlyCertificates={session.role === "doctor"}
             />
         );
     }

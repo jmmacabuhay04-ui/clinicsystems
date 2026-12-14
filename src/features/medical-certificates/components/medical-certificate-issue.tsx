@@ -7,14 +7,16 @@ import ConfirmButton from "@/components/shared/confirm-button";
 import CertificatePrintSheet, { type CertificateData } from "./certificate-print-sheet";
 
 type Props = {
-    studentId: number;
+    studentId?: number;
+    /** Base URL ng API; kapag wala, ang student endpoint ang gagamitin */
+    endpoint?: string;
     studentLabel: string;
 };
 
 type CertificateInput = { purpose: string; remarks: string; specialty: string };
 
 // Doctor: mag-isyu ng clinic medical certificate. Muna'y preview (view lang); naka-save lang kapag pinindot ang Save.
-export default function MedicalCertificateIssue({ studentId, studentLabel }: Props) {
+export default function MedicalCertificateIssue({ studentId, endpoint: baseEndpoint, studentLabel }: Props) {
     const router = useRouter();
     const [open, setOpen] = useState(false);
     const [purpose, setPurpose] = useState("");
@@ -27,7 +29,7 @@ export default function MedicalCertificateIssue({ studentId, studentLabel }: Pro
     const [previewError, setPreviewError] = useState<string | null>(null);
     const [, startTransition] = useTransition();
 
-    const endpoint = `/api/medical-certificate/${studentId}?clinic=1`;
+    const endpoint = `${baseEndpoint ?? `/api/medical-certificate/${studentId}`}?clinic=1`;
 
     // Hakbang 1: preview lang, hindi pa naka-save
     async function issue() {

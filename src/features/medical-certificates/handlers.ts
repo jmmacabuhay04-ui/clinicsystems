@@ -7,9 +7,9 @@ import { BCAS_HEADER_HEIGHT, BCAS_HEADER_JPEG_BASE64, BCAS_HEADER_WIDTH } from "
 
 // Medical certificate ng estudyante na galing sa labas ng school.
 // Nurse lang ang puwedeng mag-upload (POST) at mag-download (GET).
-const MAX_BYTES = 5 * 1024 * 1024;
+export const MAX_BYTES = 5 * 1024 * 1024;
 
-const ALLOWED = [
+export const ALLOWED = [
     {
         mime: "application/pdf",
         check: (b: Buffer) => b.subarray(0, 5).toString("latin1") === "%PDF-",
@@ -25,12 +25,12 @@ const ALLOWED = [
     },
 ];
 
-function safeFileName(name: string) {
+export function safeFileName(name: string) {
     const cleaned = name.replace(/[^\w.\- ]+/g, "_").trim().slice(0, 200);
     return cleaned || "medical-certificate";
 }
 
-function text(message: string, status: number) {
+export function text(message: string, status: number) {
     return new NextResponse(message, {
         status,
         headers: { "Content-Type": "text/plain; charset=utf-8" },

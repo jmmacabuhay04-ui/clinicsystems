@@ -6,7 +6,9 @@ import ConfirmButton from "@/components/shared/confirm-button";
 import { Archive, Download, Eye, RotateCcw, Trash2 } from "lucide-react";
 
 type Props = {
-    studentId: number;
+    studentId?: number;
+    /** Base URL ng API; kapag wala, ang student endpoint ang gagamitin */
+    endpoint?: string;
     certId: number;
     archived: boolean;
     /** Ipakita ang Delete lang kapag hindi tugma ang file name sa estudyante */
@@ -30,12 +32,12 @@ const deleteClass =
     "inline-flex items-center gap-1.5 text-sm font-medium text-red-600 hover:underline disabled:opacity-60";
 
 // View, Download, at Archive/Restore ng isang medical certificate (nurse lang). Lahat may confirmation.
-export default function MedicalCertificateActions({ studentId, certId, archived, allowDelete = false, canManage = true, locked = false, releaseLabel = null, viewOnly = false }: Props) {
+export default function MedicalCertificateActions({ studentId, endpoint, certId, archived, allowDelete = false, canManage = true, locked = false, releaseLabel = null, viewOnly = false }: Props) {
     const router = useRouter();
     const [pending, setPending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [, startTransition] = useTransition();
-    const base = `/api/medical-certificate/${studentId}?id=${certId}`;
+    const base = `${endpoint ?? `/api/medical-certificate/${studentId}`}?id=${certId}`;
 
     async function toggleArchive() {
         setPending(true);

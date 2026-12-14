@@ -38,13 +38,13 @@ function ToothIcon({ className, strokeWidth = 2 }: { className?: string; strokeW
 
 type TabIcon = LucideIcon | typeof ToothIcon;
 
-const tabs: { path: string; label: string; icon: TabIcon; studentOnly?: boolean }[] = [
+const tabs: { path: string; label: string; icon: TabIcon; studentOnly?: boolean; employeeOnly?: boolean }[] = [
     { path: "dashboard", label: "Overview", icon: LayoutDashboard },
     { path: "visits", label: "My Visits", icon: ClipboardList },
     { path: "case-reports", label: "Case Reports", icon: FileText },
     { path: "dental", label: "Dental", icon: ToothIcon },
     { path: "vitals", label: "Vitals", icon: Activity },
-    { path: "certificates", label: "Certificates", icon: FileText, studentOnly: true },
+    { path: "certificates", label: "Certificates", icon: FileText },
     { path: "profile", label: "Profile", icon: User },
 ];
 
@@ -94,7 +94,9 @@ export default function PortalNav({ basePath, roleLabel, fullName, initials, ava
     const userRef = useRef<HTMLDivElement>(null);
 
     const homeHref = `${basePath}/dashboard`;
-    const visibleTabs = tabs.filter((t) => !t.studentOnly || basePath === "/student");
+    const visibleTabs = tabs.filter(
+        (t) => (!t.studentOnly || basePath === "/student") && (!t.employeeOnly || basePath === "/employee"),
+    );
     const profileHref = `${basePath}/profile`;
     const changePasswordHref = `${basePath}/change-password`;
     const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
