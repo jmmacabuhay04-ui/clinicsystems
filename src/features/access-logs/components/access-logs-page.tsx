@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Eye, Lock, ScrollText, Search, Users, X } from "lucide-react";
 import { getSession } from "@/lib/auth/session";
-import { getAccessLogs } from "@/lib/access-log";
+import { getAccessLogs, getAccessYears } from "@/lib/access-log";
 import AutoSubmitSelect from "@/components/shared/auto-submit-select";
 import ListPagination from "@/components/shared/list-pagination";
 import SearchInput from "@/components/shared/search-input";
@@ -13,7 +13,7 @@ const PAGE_SIZE = 20;
 const card = "rounded-xl border-2 border-[#cfe5d9] bg-white shadow-md shadow-[#15664f]/10";
 
 type Props = {
-    searchParams: Promise<{ q?: string; action?: string; page?: string }>;
+    searchParams: Promise<{ q?: string; action?: string; year?: string; page?: string }>;
 };
 
 const ROLE_STYLES: Record<string, string> = {
@@ -23,6 +23,36 @@ const ROLE_STYLES: Record<string, string> = {
     nurse: "bg-rose-100 text-rose-800",
     ittech: "bg-violet-100 text-violet-800",
     academic_head: "bg-amber-50 text-amber-900 border border-amber-200",
+};
+
+const ROLE_LABELS: Record<string, string> = {
+    admin: "Admin",
+    ittech: "IT Tech",
+    nurse: "Nurse",
+    doctor: "Doctor",
+    dentist: "Dentist",
+    academic_head: "Academic Head",
+};
+
+// Action na nakikita ng user
+const ACTION_LABELS: Record<string, string> = {
+    view: "Viewed",
+    create: "Updated",
+    update: "Updated",
+    delete: "Deleted",
+    print: "Printed",
+    export: "Downloaded",
+};
+
+// Ang create at update ay parehong "Updated", kaya iisang filter option lang
+const canonAction = (a: string) => (a === "create" ? "update" : a);
+
+// Print: ipinapakita ang pangalan ng form (Student Health Form, atbp.); iba, ang record type
+// Medical certificate (upload, issue, view, download, archive, delete): nakikilala sa detail
+const recordLabel = (l: { action: string; detail: string | null; record_type: string }) => {
+    if (l.action === "print" && l.detail) return l.detail;
+    if (l.detail && /medical certificate/i.test(l.detail)) return "Medical Certificate";
+    return TYPE_LABELS[l.record_type] ?? l.record_type;
 };
 
 const ACTION_STYLES: Record<string, string> = {
@@ -35,15 +65,15 @@ const ACTION_STYLES: Record<string, string> = {
 };
 
 const TYPE_LABELS: Record<string, string> = {
-    student_health_record: "Student Health Record",
-    employee_health_record: "Employee Health Record",
+    student_health_record: "Medical Record",
+    employee_health_record: "Medical Record",
+    health_declaration: "Medical Record",
     dental_record: "Dental Record",
     visit: "Clinic Visit",
-    vitals: "Vital Signs",
-    health_declaration: "Health Declaration",
+    vitals: "Clinic Visit",
+    health_case_report: "Case Record",
     referral_slip: "Referral Slip",
     clinic_staff: "Clinic Staff",
-    health_case_report: "Health Case Report",
 };
 
 // Only these types point at a student or employee row, so only they can
@@ -90,10 +120,16 @@ export default async function AccessLogsPage({ searchParams }: Props) {
     const q = (params.q ?? "").trim();
     const actionFilter = params.action ?? "";
 
-    const logs = await getAccessLogs(300);
+    const currentYear = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Manila", year: "numeric" }).format(new Date());
+    const yearParam = params.year === undefined ? currentYear : params.year;
+    const yearFilter = yearParam && yearParam !== "all" ? Number(yearParam) || null : null;
+    const years = [...new Set([...(await getAccessYears()), Number(currentYear)])].sort((a, b) => b - a);
+
+    const logs = await getAccessLogs(5000, yearFilter);
 
     const viewCount = logs.filter((l) => l.action === "view").length;
-    const actors = new Set(logs.map((l) => l.actor_name ?? l.actor_id)).size;
+    // Bilang ng distinct na user (by ID, hindi by pangalan, para hindi mabilang ang iisang tao nang dalawang beses)
+    const actors = new Set(logs.map((l) => l.actor_id ?? `name:${l.actor_name ?? "?"}`)).size;
 
     const summary = [
         { label: "Total Entries", value: logs.length, icon: ScrollText, tint: "bg-[#eef6f2] text-[#15664f]" },
@@ -102,15 +138,15 @@ export default async function AccessLogsPage({ searchParams }: Props) {
     ];
 
     // Filter (sa loob ng 300 na pinakabagong entry)
-    const actionOptions = [...new Set(logs.map((l) => l.action))].sort();
+    const actionOptions = [...new Set(logs.map((l) => canonAction(l.action)))].sort();
     const needle = q.toLowerCase();
     const filtered = logs.filter((l) => {
-        if (actionFilter && l.action !== actionFilter) return false;
+        if (actionFilter && canonAction(l.action) !== actionFilter) return false;
         if (!needle) return true;
         return [
             l.actor_name,
             l.actor_role,
-            TYPE_LABELS[l.record_type] ?? l.record_type,
+            recordLabel(l),
             l.subject_number,
             l.subject_name,
             l.detail,
@@ -123,12 +159,13 @@ export default async function AccessLogsPage({ searchParams }: Props) {
     const page = Math.min(Math.max(1, Number(params.page) || 1), totalPages);
     const offset = (page - 1) * PAGE_SIZE;
     const rows = filtered.slice(offset, offset + PAGE_SIZE);
-    const hasFilters = Boolean(q || actionFilter);
+    const hasFilters = Boolean(q || actionFilter || (yearFilter && String(yearFilter) !== currentYear));
 
     function hrefFor(p: number) {
         const sp = new URLSearchParams();
         if (q) sp.set("q", q);
         if (actionFilter) sp.set("action", actionFilter);
+        if (yearParam) sp.set("year", yearParam);
         if (p > 1) sp.set("page", String(p));
         const qs = sp.toString();
         return qs ? `${BASE}?${qs}` : BASE;
@@ -189,11 +226,19 @@ export default async function AccessLogsPage({ searchParams }: Props) {
                         />
                     </div>
                     <AutoSubmitSelect
+                        name="year"
+                        defaultValue={yearFilter ? String(yearFilter) : ""}
+                        options={years.map(String)}
+                        allLabel="All years"
+                        className="h-11 min-w-[9.5rem] whitespace-nowrap rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-[#15664f] focus:ring-2 focus:ring-[#15664f]/20"
+                    />
+                    <AutoSubmitSelect
                         name="action"
                         defaultValue={actionFilter}
                         options={actionOptions}
+                        labels={ACTION_LABELS}
                         allLabel="All actions"
-                        className="h-11 rounded-lg border border-gray-300 bg-white px-3 text-sm capitalize text-gray-900 outline-none focus:border-[#15664f] focus:ring-2 focus:ring-[#15664f]/20"
+                        className="h-11 min-w-[10rem] whitespace-nowrap rounded-lg border border-gray-300 bg-white px-3 text-sm capitalize text-gray-900 outline-none focus:border-[#15664f] focus:ring-2 focus:ring-[#15664f]/20"
                     />
                     <button
                         type="submit"
@@ -241,10 +286,10 @@ export default async function AccessLogsPage({ searchParams }: Props) {
 
                                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
                                         <Pill className={ROLE_STYLES[log.actor_role ?? ""] ?? "bg-gray-100 text-gray-600"}>
-                                            {log.actor_role ?? "unknown"}
+                                            {ROLE_LABELS[log.actor_role ?? ""] ?? log.actor_role ?? "unknown"}
                                         </Pill>
                                         <Pill className={ACTION_STYLES[log.action] ?? "bg-gray-100 text-gray-600"}>
-                                            {log.action}
+                                            {ACTION_LABELS[log.action] ?? log.action}
                                         </Pill>
                                     </div>
 
@@ -254,7 +299,7 @@ export default async function AccessLogsPage({ searchParams }: Props) {
                                         <div className="flex gap-2 text-sm">
                                             <dt className="w-16 shrink-0 text-gray-600">Record</dt>
                                             <dd className="min-w-0 flex-1 break-words text-gray-900">
-                                                {TYPE_LABELS[log.record_type] ?? log.record_type}
+                                                {recordLabel(log)}
                                                 {log.subject_number ? (
                                                     <span className="block text-sm text-gray-600">
                                                         {log.subject_number}
@@ -305,18 +350,18 @@ export default async function AccessLogsPage({ searchParams }: Props) {
                                                 </p>
                                                 <div className="mt-1">
                                                     <Pill className={ROLE_STYLES[log.actor_role ?? ""] ?? "bg-gray-100 text-gray-600"}>
-                                                        {log.actor_role ?? "unknown"}
+                                                        {ROLE_LABELS[log.actor_role ?? ""] ?? log.actor_role ?? "unknown"}
                                                     </Pill>
                                                 </div>
                                             </td>
                                             <td className="px-4 py-3 align-middle">
                                                 <Pill className={ACTION_STYLES[log.action] ?? "bg-gray-100 text-gray-600"}>
-                                                    {log.action}
+                                                    {ACTION_LABELS[log.action] ?? log.action}
                                                 </Pill>
                                             </td>
                                             <td className="px-4 py-3 align-middle text-gray-900">
                                                 <span className="block font-medium">
-                                                    {TYPE_LABELS[log.record_type] ?? log.record_type}
+                                                    {recordLabel(log)}
                                                 </span>
                                                 {log.subject_number ? (
                                                     <span className="block text-sm text-gray-600">
@@ -352,7 +397,7 @@ export default async function AccessLogsPage({ searchParams }: Props) {
 
             <p className="text-sm text-gray-600">
                 Showing the latest 300 entries. The IP address of every entry is also recorded in the
-                <span className="font-mono"> record_access_logs </span>
+                <span> record_access_logs </span>
                 table for investigations.
             </p>
         </main>

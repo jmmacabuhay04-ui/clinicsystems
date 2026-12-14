@@ -192,6 +192,9 @@ export default async function EmployeeHealthRecordsPage({ searchParams }: Props)
             `${selected.last_name}, ${selected.first_name} (${selected.employee_number})`,
         );
 
+        // Nurse: uploads lang ang nakikita; clinic-issued certificate ay sa doctor lang.
+        const certsForRole = session.role === "nurse" ? certificates.filter((c) => c.source !== "clinic") : certificates;
+
         const archived: ArchivedItem[] = [
             ...archivedVisits.map((r) => ({
                 key: `visit-${r.record_id}`,
@@ -217,6 +220,16 @@ export default async function EmployeeHealthRecordsPage({ searchParams }: Props)
                 archived_at: d.archived_at,
                 caseNumber: null,
             })),
+            ...certsForRole
+                .filter((c) => c.archived_at)
+                .map((c) => ({
+                    key: `cert-${c.id}`,
+                    kind: "certificate" as const,
+                    date: c.created_at,
+                    complaint: c.file_name,
+                    archived_at: c.archived_at as Date,
+                    caseNumber: null,
+                })),
         ].sort((a, b) => new Date(b.archived_at).getTime() - new Date(a.archived_at).getTime());
 
         return (
@@ -239,7 +252,7 @@ export default async function EmployeeHealthRecordsPage({ searchParams }: Props)
                 hidePersonal={session.role === "admin"}
                 dentalOnly={dentalOnly}
                 showCertificates={showCertificatesFor(session.role)}
-                certificates={certificates}
+                certificates={certsForRole}
                 certificatesUpload={session.role === "nurse"}
                 certificatesIssue={session.role === "doctor"}
                 viewOnlyCertificates={session.role === "doctor"}

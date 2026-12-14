@@ -31,7 +31,12 @@ import { deleteCase, restoreCase } from "@/features/case-reports/case-actions";
 import { deleteDental, restoreDental } from "@/features/dental-records/actions";
 import { deleteSlip, restoreSlip } from "@/features/referral-slips/actions";
 import { deleteVisitor, restoreVisitor } from "@/features/visitor-logs/actions";
-import { deleteMedicalCertificate, restoreMedicalCertificate } from "@/features/medical-certificates/actions";
+import {
+    deleteMedicalCertificate,
+    restoreMedicalCertificate,
+    deleteEmployeeMedicalCertificate,
+    restoreEmployeeMedicalCertificate,
+} from "@/features/medical-certificates/actions";
 import { deleteStaff, restoreStaff } from "@/features/clinic-staff/actions";
 import {
     restoreStudentForm,
@@ -143,6 +148,17 @@ type ArchivedCertificate = {
     created_at: Date;
     archived_at: Date;
     student_number: string;
+    last_name: string;
+    first_name: string;
+};
+
+type ArchivedEmployeeCertificate = {
+    id: number;
+    source: string;
+    file_name: string;
+    created_at: Date;
+    archived_at: Date;
+    employee_number: string;
     last_name: string;
     first_name: string;
 };
@@ -479,6 +495,7 @@ export default async function ArchiveRecordsPage({ searchParams }: Props) {
       FROM health_records r
       JOIN students s ON s.student_id = r.student_id
       WHERE r.archived_at IS NOT NULL
+      AND s.archived_at IS NULL
         AND (${q}::text = '' OR s.student_number ILIKE ${like}
              OR s.last_name ILIKE ${like} OR s.first_name ILIKE ${like})
       ORDER BY r.archived_at DESC
@@ -489,6 +506,7 @@ export default async function ArchiveRecordsPage({ searchParams }: Props) {
       FROM employee_health_records r
       JOIN employees e ON e.employee_id = r.employee_id
       WHERE r.archived_at IS NOT NULL
+      AND e.archived_at IS NULL
         AND (${q}::text = '' OR e.employee_number ILIKE ${like}
              OR e.last_name ILIKE ${like} OR e.first_name ILIKE ${like})
       ORDER BY r.archived_at DESC
@@ -506,6 +524,8 @@ export default async function ArchiveRecordsPage({ searchParams }: Props) {
       LEFT JOIN students  s ON s.student_id  = c.student_id
       LEFT JOIN employees e ON e.employee_id = c.employee_id
       WHERE c.archived_at IS NOT NULL
+      AND (s.student_id IS NULL OR s.archived_at IS NULL)
+      AND (e.employee_id IS NULL OR e.archived_at IS NULL)
         AND (${q}::text = ''
              OR COALESCE(s.student_number, e.employee_number) ILIKE ${like}
              OR COALESCE(s.last_name, e.last_name) ILIKE ${like}
@@ -523,6 +543,8 @@ export default async function ArchiveRecordsPage({ searchParams }: Props) {
       LEFT JOIN students s ON s.student_id = d.student_id
       LEFT JOIN employees e ON e.employee_id = d.employee_id
       WHERE d.archived_at IS NOT NULL
+      AND (s.student_id IS NULL OR s.archived_at IS NULL)
+      AND (e.employee_id IS NULL OR e.archived_at IS NULL)
         AND (${q}::text = ''
              OR COALESCE(s.student_number, e.employee_number) ILIKE ${like}
              OR COALESCE(s.last_name, e.last_name) ILIKE ${like}
@@ -536,6 +558,7 @@ export default async function ArchiveRecordsPage({ searchParams }: Props) {
       FROM referral_slips f
       JOIN students s ON s.student_id = f.student_id
       WHERE f.archived_at IS NOT NULL
+      AND s.archived_at IS NULL
         AND (${q}::text = '' OR s.student_number ILIKE ${like}
              OR s.last_name ILIKE ${like} OR s.first_name ILIKE ${like})
       ORDER BY f.archived_at DESC
@@ -561,11 +584,28 @@ export default async function ArchiveRecordsPage({ searchParams }: Props) {
       FROM student_medical_certificates c
       JOIN students s ON s.student_id = c.student_id
       WHERE c.archived_at IS NOT NULL
+      AND s.archived_at IS NULL
         AND (${q}::text = '' OR s.last_name ILIKE ${like} OR s.first_name ILIKE ${like}
              OR s.student_number ILIKE ${like} OR c.file_name ILIKE ${like})
       ORDER BY c.archived_at DESC
     `,
         ]);
+
+    // Employee certificates: nurse = uploads lang; doctor = clinic-issued lang; iba = lahat (gaya ng student)
+    const employeeCertsAll = await prisma.$queryRaw<ArchivedEmployeeCertificate[]>`
+      SELECT c.id, c.source, c.file_name, c.created_at, c.archived_at,
+             e.employee_number, e.last_name, e.first_name
+      FROM employee_medical_certificates c
+      JOIN employees e ON e.employee_id = c.employee_id
+      WHERE c.archived_at IS NOT NULL
+      AND e.archived_at IS NULL
+        AND (${q}::text = '' OR e.last_name ILIKE ${like} OR e.first_name ILIKE ${like}
+             OR e.employee_number ILIKE ${like} OR c.file_name ILIKE ${like})
+      ORDER BY c.archived_at DESC
+    `;
+    const employeeCerts = employeeCertsAll.filter((c) =>
+        session.role === "nurse" ? c.source !== "clinic" : session.role === "doctor" ? c.source === "clinic" : true,
+    );
 
     const total =
         students.length +
@@ -577,7 +617,8 @@ export default async function ArchiveRecordsPage({ searchParams }: Props) {
         slips.length +
         visitors.length +
         staff.length +
-        certificates.length;
+        certificates.length +
+        employeeCerts.length;
 
     /* ---------------- Students ---------------- */
     const studentItems: Item[] = students.map((s) => {
@@ -962,6 +1003,41 @@ export default async function ArchiveRecordsPage({ searchParams }: Props) {
         };
     });
 
+    const employeeCertificateItems: Item[] = employeeCerts.map((c) => {
+        const name = `${c.last_name}, ${c.first_name}`;
+        const archivedLabel = formatDate(c.archived_at);
+        return {
+            key: `emp-${c.id}`,
+            title: c.file_name,
+            sub: c.employee_number,
+            fields: [
+                { label: "Employee", value: name },
+                { label: "Archived On", value: archivedLabel },
+            ],
+            cells: [c.employee_number, name, c.file_name, archivedLabel],
+            actions: canEditCerts && c.source !== "clinic" ? (
+                <>
+                    <RestoreForm
+                        action={restoreEmployeeMedicalCertificate}
+                        name="certId"
+                        value={c.id}
+                        title="Restore certificate"
+                        message={`Restore ${c.file_name}?`}
+                    />
+                    <DeleteForm
+                        action={deleteEmployeeMedicalCertificate}
+                        kind="certificate"
+                        name="certId"
+                        value={c.id}
+                        archivedAt={c.archived_at}
+                        title="Delete certificate"
+                        message={`Permanently delete ${c.file_name}? This cannot be undone.`}
+                    />
+                </>
+            ) : undefined,
+        };
+    });
+
     /* ---------------- Health forms (Student, Employee, Dental, Health Declaration) ---------------- */
     const [studentForms, employeeForms, dentalForms, declarationForms] = await Promise.all([
         prisma.$queryRaw<ArchivedHealthForm[]>`
@@ -969,6 +1045,7 @@ export default async function ArchiveRecordsPage({ searchParams }: Props) {
       FROM student_health_forms f
       JOIN students s ON s.student_id = f.student_id
       WHERE f.archived_at IS NOT NULL
+      AND s.archived_at IS NULL
         AND (${q}::text = '' OR s.student_number ILIKE ${like}
              OR s.last_name ILIKE ${like} OR s.first_name ILIKE ${like})
       ORDER BY f.archived_at DESC
@@ -978,6 +1055,7 @@ export default async function ArchiveRecordsPage({ searchParams }: Props) {
       FROM employee_health_forms f
       JOIN employees e ON e.employee_id = f.employee_id
       WHERE f.archived_at IS NOT NULL
+      AND e.archived_at IS NULL
         AND (${q}::text = '' OR e.employee_number ILIKE ${like}
              OR e.last_name ILIKE ${like} OR e.first_name ILIKE ${like})
       ORDER BY f.archived_at DESC
@@ -987,6 +1065,7 @@ export default async function ArchiveRecordsPage({ searchParams }: Props) {
       FROM dental_health_forms f
       JOIN students s ON s.student_id = f.student_id
       WHERE f.archived_at IS NOT NULL
+      AND s.archived_at IS NULL
         AND (${q}::text = '' OR s.student_number ILIKE ${like}
              OR s.last_name ILIKE ${like} OR s.first_name ILIKE ${like})
       ORDER BY f.archived_at DESC
@@ -996,6 +1075,7 @@ export default async function ArchiveRecordsPage({ searchParams }: Props) {
       FROM health_declarations d
       JOIN students s ON s.student_id = d.student_id
       WHERE d.archived_at IS NOT NULL
+      AND s.archived_at IS NULL
         AND (${q}::text = '' OR s.student_number ILIKE ${like}
              OR s.last_name ILIKE ${like} OR s.first_name ILIKE ${like})
       ORDER BY d.archived_at DESC
@@ -1231,9 +1311,9 @@ export default async function ArchiveRecordsPage({ searchParams }: Props) {
             icon: FileText as IconType,
             empty: "No archived medical certificates.",
             showActions: canEditCerts,
-            items: certificateItems,
+            items: [...certificateItems, ...employeeCertificateItems],
             columns: [
-                { label: "Student Number", nowrap: true, td: "font-medium text-gray-900" },
+                { label: "ID Number", nowrap: true, td: "font-medium text-gray-900" },
                 { label: "Name", td: "font-semibold text-gray-900" },
                 { label: "File", td: "text-gray-900" },
                 { label: "Archived On", nowrap: true, td: "whitespace-nowrap text-gray-600" },

@@ -162,7 +162,7 @@ export default async function HealthDeclarationPage({ searchParams }: Props) {
 
                 {selected && canEdit && (
                     <div className="flex flex-wrap gap-3">
-                        <PrintButton />
+                        <PrintButton recordType="health_declaration" recordId={selected?.student_id} />
                         <ConfirmLink
                             href={`${BASE}/edit?student=${encodeURIComponent(selected.student_number)}`}
                             title={form ? "Edit form" : "Fill out form"}

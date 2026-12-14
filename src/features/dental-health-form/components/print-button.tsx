@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { Printer } from "lucide-react";
+import type { RecordType } from "@/lib/access-log";
+import { logPrintAccess } from "@/features/access-logs/actions";
 
 // Mga in-app browser (Messenger, Facebook, Instagram, atbp.) na hindi marunong mag-print
 const IN_APP_BROWSER = /FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|TikTok|; wv\)/i;
 
-export default function PrintButton() {
+export default function PrintButton({ recordType, recordId }: { recordType?: RecordType; recordId?: number } = {}) {
     const [notice, setNotice] = useState<string | null>(null);
 
     function handlePrint() {
@@ -15,6 +17,7 @@ export default function PrintButton() {
             setNotice("Printing is not supported in this app's browser. Open this page in Chrome or Safari, then tap Print.");
             return;
         }
+        if (recordType && recordId) void logPrintAccess(recordType, recordId, "Printed form");
         try {
             window.print();
         } catch {

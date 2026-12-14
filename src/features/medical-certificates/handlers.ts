@@ -298,8 +298,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ studentI
         { userId: Number(session.userId), role: session.role, name: String(session.username ?? "") },
         "student_health_record",
         id,
-        "view",
-        "medical certificate download",
+        inline ? "view" : "export",
+        inline ? "medical certificate view" : "medical certificate download",
     );
 
     return new NextResponse(new Uint8Array(cert.file_data), {

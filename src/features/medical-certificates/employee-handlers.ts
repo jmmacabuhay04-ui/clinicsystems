@@ -214,6 +214,8 @@ export async function GET(req: Request, { params }: Params) {
         `;
     const cert = rows[0];
     if (!cert) return text("No medical certificate found.", 404);
+    // Nurse: hindi nakikita ang clinic-issued certificate
+    if (session.role === "nurse" && cert.source === "clinic") return text("No medical certificate found.", 404);
     if (!inline && session.role === "doctor" && cert.source !== "clinic") return text("Forbidden", 403);
     // Clinic certificate: hindi pa ma-release hangga't hindi lumipas ang 1 araw mula sa issue
     if (cert.source === "clinic" && Date.now() < new Date(cert.created_at).getTime() + 1 * 24 * 60 * 60 * 1000) {
@@ -230,7 +232,7 @@ export async function GET(req: Request, { params }: Params) {
         }
     }
 
-    await logAccess(actorOf(session), "employee_health_record", id, "view", "medical certificate download");
+    await logAccess(actorOf(session), "employee_health_record", id, inline ? "view" : "export", inline ? "medical certificate view" : "medical certificate download");
 
     return new NextResponse(new Uint8Array(cert.file_data), {
         headers: {
@@ -260,10 +262,10 @@ export async function DELETE(req: Request, { params }: Params) {
     return NextResponse.json({ ok: true });
 }
 
-// PATCH ?id=<certificate id> body {"archived": true|false}: nurse lang (i-archive o i-restore ang upload).
+// PATCH ?id=<certificate id> body {"archived": true|false}: nurse at doctor (i-archive o i-restore ang certificate).
 export async function PATCH(req: Request, { params }: Params) {
     const session = await getSession();
-    if (!session || session.role !== "nurse") return text("Forbidden", 403);
+    if (!session || (session.role !== "doctor" && session.role !== "nurse")) return text("Forbidden", 403);
 
     const id = Number((await params).employeeId);
     const certId = Number(new URL(req.url).searchParams.get("id")) || 0;
@@ -277,10 +279,11 @@ export async function PATCH(req: Request, { params }: Params) {
     }
     if (typeof archived !== "boolean") return text("Bad request", 400);
 
+    // Doctor: clinic-issued lang; nurse: uploads lang
     const updated = await prisma.$executeRaw`
         UPDATE employee_medical_certificates
         SET archived_at = ${archived ? new Date() : null}
-        WHERE employee_id = ${id} AND id = ${certId}
+        WHERE employee_id = ${id} AND id = ${certId} AND (source = 'clinic') = ${session.role === "doctor"}
     `;
     if (!updated) return text("Not found", 404);
 

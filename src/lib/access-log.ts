@@ -84,7 +84,7 @@ export type AccessLogRow = {
  * show the number the clinic actually uses. A deleted record simply comes
  * back as null and the page falls back to the id.
  */
-export async function getAccessLogs(limit = 200): Promise<AccessLogRow[]> {
+export async function getAccessLogs(limit = 200, year: number | null = null): Promise<AccessLogRow[]> {
     return prisma.$queryRaw<AccessLogRow[]>`
         SELECT l.id, l.actor_id, l.actor_role, l.actor_name, l.record_type,
                l.record_id, l.action, l.detail, l.ip,
@@ -116,8 +116,18 @@ export async function getAccessLogs(limit = 200): Promise<AccessLogRow[]> {
                                       ELSE l.record_id
                                   END
               AND l.record_type IN ('employee_health_record', 'health_case_report')
+        WHERE (${year}::int IS NULL OR EXTRACT(YEAR FROM (l.created_at AT TIME ZONE 'Asia/Manila')) = ${year}::int)
         ORDER BY l.created_at DESC
         LIMIT ${limit}
     `;
 
+}
+/** Mga taon na may access log (pinakabago muna), para sa year filter. */
+export async function getAccessYears(): Promise<number[]> {
+    const rows = await prisma.$queryRaw<{ y: number }[]>`
+        SELECT DISTINCT EXTRACT(YEAR FROM (created_at AT TIME ZONE 'Asia/Manila'))::int AS y
+        FROM record_access_logs
+        ORDER BY y DESC
+    `;
+    return rows.map((r) => Number(r.y));
 }

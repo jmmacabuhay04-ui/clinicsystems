@@ -182,7 +182,7 @@ export default async function DentalHealthFormPage({ searchParams }: Props) {
 
                 {selected && (
                     <div className="flex flex-wrap gap-3">
-                        {session.role !== "admin" && <PrintButton />}
+                        {session.role !== "admin" && <PrintButton recordType="dental_record" recordId={selected?.student_id} />}
                         {canEdit && (
                             <ConfirmLink
                                 href={`${BASE}/edit?student=${encodeURIComponent(selected.student_number)}`}

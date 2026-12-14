@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { Fragment } from "react";
 import { CalendarDays, HeartPulse, KeyRound, Mail, ShieldCheck, Stethoscope, Trash2, UserPlus, Users, Wrench, X } from "lucide-react";
 import TabSelect, { ToothIcon } from "@/components/shared/tab-select";
 import { prisma } from "@/lib/prisma";
@@ -121,6 +122,8 @@ export default async function UsersPage({ searchParams }: Props) {
     const roleFilter = roleParam && ROLE_ORDER.includes(roleParam) ? roleParam : "";
     // Mga card na ipapakita (ayon sa napiling role)
     const shownUsers = roleFilter ? users.filter((u) => u.role === roleFilter) : users;
+    // Naka-group ayon sa role (may header bawat role); kapag may napiling role, iisa lang ang group
+    const groups = [{ role: roleFilter || "all", users: shownUsers }];
 
     return (
         <main className="min-w-0 space-y-6 p-4 pb-8 md:p-8">
@@ -215,277 +218,306 @@ export default async function UsersPage({ searchParams }: Props) {
                 ]}
             />
 
-            {/* Lahat ng account: card bawat isa (1 sa phone, 2 sa tablet, 3 sa desktop) */}
-            <section className="space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                    <h2 className="text-lg font-semibold text-gray-900">{roleFilter ? `${ROLE_LABEL[roleFilter]} Accounts` : "All Accounts"}</h2>
-                    <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-[#15664f] ring-2 ring-[#cfe5d9]">
-                        {shownUsers.length} account{shownUsers.length === 1 ? "" : "s"}
-                    </span>
-                </div>
+            {groups.map((g) => (
+                <section key={g.role} className="space-y-3">
+                    {/* Header bawat role, may bilang; card bawat account (1 sa phone, 2 sa tablet, 3 sa desktop) */}
+                    <div className="flex items-center justify-between gap-3">
+                        <h2 className="text-lg font-semibold text-gray-900">{g.role === "all" ? "All Accounts" : `${ROLE_LABEL[g.role]} Accounts`}</h2>
+                        <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-[#15664f] ring-2 ring-[#cfe5d9]">
+                            {g.users.length} account{g.users.length === 1 ? "" : "s"}
+                        </span>
+                    </div>
 
-                {/* items-start: kapag may bukas na form sa isang card, hindi hahaba ang ibang card sa hanay */}
-                <div className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                    {shownUsers.map((u) => {
-                        const isMe = u.user_id === session.userId;
-                        const actions: RowAction[] = [
-                            {
-                                label: "Reset Password",
-                                href: `/dashboard/users?pw=${u.user_id}`,
-                                title: "Reset password?",
-                                message: `Set a new password for ${u.username}. An OTP will be emailed to the account owner before it changes.`,
-                                confirmLabel: "Continue",
-                                icon: "key",
-                            },
-                        ];
-                        if (canReset) {
-                            actions.push({
-                                label: "Edit Account",
-                                href: `/dashboard/users?edit=${u.user_id}`,
-                                title: "Edit account?",
-                                message: `Change the email or role of ${u.username}.`,
-                                confirmLabel: "Edit",
-                                icon: "edit",
-                            });
-                            if (!isMe) {
-                                // Kapareho ng Reset Password: magbubukas muna ng panel sa ilalim ng row,
-                                // at doon pipindutin ang "Send OTP".
-                                actions.push({
-                                    label: "Delete Account",
-                                    href: `/dashboard/users?rm=${u.user_id}`,
-                                    title: "Delete account?",
-                                    message: `Permanently delete ${u.username}. An OTP will be emailed to the account owner before it is deleted.`,
-                                    confirmLabel: "Continue",
-                                    icon: "delete",
-                                    tone: "danger",
-                                });
-                            }
-                        }
+                    {/* items-start: kapag may bukas na form sa isang card, hindi hahaba ang ibang card sa hanay */}
+                    <div className="overflow-hidden rounded-xl border-2 border-[#cfe5d9] bg-white shadow-md shadow-[#15664f]/10">
+                        <table className="w-full table-fixed text-sm">
+                            {/* Header ng table, kapareho ng Access Logs */}
+                            <thead className="bg-[#f6faf8] text-sm font-semibold uppercase tracking-wide text-gray-600">
+                                <tr>
+                                    <th className="w-24 px-5 py-3 text-left" aria-hidden="true" />
+                                    <th className="px-3 py-3 text-left">Email</th>
+                                    <th className="w-40 px-3 py-3 text-center">Role</th>
+                                    <th className="w-48 px-3 py-3 text-left">Date Created</th>
+                                    <th className="w-24 px-5 py-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {g.users.map((u) => {
+                                    const isMe = u.user_id === session.userId;
+                                    const actions: RowAction[] = [
+                                        {
+                                            label: "Reset Password",
+                                            href: `/dashboard/users?pw=${u.user_id}`,
+                                            title: "Reset password?",
+                                            message: `Set a new password for ${u.username}. An OTP will be emailed to the account owner before it changes.`,
+                                            confirmLabel: "Continue",
+                                            icon: "key",
+                                        },
+                                    ];
+                                    if (canReset) {
+                                        actions.push({
+                                            label: "Edit Account",
+                                            href: `/dashboard/users?edit=${u.user_id}`,
+                                            title: "Edit account?",
+                                            message: `Change the email or role of ${u.username}.`,
+                                            confirmLabel: "Edit",
+                                            icon: "edit",
+                                        });
+                                        if (!isMe) {
+                                            // Kapareho ng Reset Password: magbubukas muna ng panel sa ilalim ng row,
+                                            // at doon pipindutin ang "Send OTP".
+                                            actions.push({
+                                                label: "Delete Account",
+                                                href: `/dashboard/users?rm=${u.user_id}`,
+                                                title: "Delete account?",
+                                                message: `Permanently delete ${u.username}. An OTP will be emailed to the account owner before it is deleted.`,
+                                                confirmLabel: "Continue",
+                                                icon: "delete",
+                                                tone: "danger",
+                                            });
+                                        }
+                                    }
 
-                        // Isang panel lang sa ilalim ng row ang bukas sa isang pagkakataon
-                        const panel =
-                            u.user_id === otpUserId
-                                ? "otp"
-                                : u.user_id === delUserId
-                                    ? "del"
-                                    : canReset && !isMe && u.user_id === rmId
-                                        ? "rm"
-                                        : u.user_id === pwId
-                                            ? "pw"
-                                            : canReset && u.user_id === editId
-                                                ? "edit"
-                                                : null;
-                        const danger = panel === "del" || panel === "rm";
+                                    // Isang panel lang sa ilalim ng row ang bukas sa isang pagkakataon
+                                    const panel =
+                                        u.user_id === otpUserId
+                                            ? "otp"
+                                            : u.user_id === delUserId
+                                                ? "del"
+                                                : canReset && !isMe && u.user_id === rmId
+                                                    ? "rm"
+                                                    : u.user_id === pwId
+                                                        ? "pw"
+                                                        : canReset && u.user_id === editId
+                                                            ? "edit"
+                                                            : null;
+                                    const danger = panel === "del" || panel === "rm";
 
-                        return (
-                            <article
-                                key={u.user_id}
-                                className={`${card} flex min-w-0 flex-col p-5 ${panel ? (danger ? "ring-2 ring-red-200" : "ring-2 ring-[#15664f]/30") : ""}`}
-                            >
-                                {/* Itaas: larawan + ⋮ */}
-                                <div className="flex items-start justify-between gap-3">
-                                    {u.avatar ? (
-                                        // eslint-disable-next-line @next/next/no-img-element
-                                        <img src={u.avatar} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-[#15664f]/30" />
-                                    ) : (
-                                        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#eef6f2] text-lg font-semibold text-[#15664f]">
-                                            {u.username.charAt(0).toUpperCase()}
-                                        </span>
-                                    )}
-                                    <RowActionMenu actions={actions} label={`Actions for ${u.username}`} />
-                                </div>
-
-                                {/* Email (puwedeng bumaba sa "@") + You */}
-                                <div className="mb-4 mt-3 flex min-w-0 flex-wrap items-center gap-2">
-                                    <p className="min-w-0 font-semibold text-gray-900 [overflow-wrap:anywhere]">
-                                        {u.username.split("@")[0]}
-                                        {u.username.includes("@") && (
-                                            <>
-                                                <wbr />@{u.username.split("@").slice(1).join("@")}
-                                            </>
-                                        )}
-                                    </p>
-                                    {isMe && (
-                                        <span className="shrink-0 rounded-full bg-[#15664f] px-2 py-0.5 text-sm font-semibold text-white">You</span>
-                                    )}
-                                </div>
-
-                                {/* Ibaba: role + petsa */}
-                                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
-                                    <RoleBadge role={u.role} />
-                                    <span className="inline-flex items-center gap-1.5 text-sm text-gray-600">
-                                        <CalendarDays className="h-4 w-4" />
-                                        {formatCreated(u.created_at)}
-                                    </span>
-                                </div>
-
-                                {/* Panel ng Reset / Edit / Delete sa loob ng card */}
-                                {panel && (
-                                    <div
-                                        className={`mt-4 rounded-lg border p-3 ${danger ? "border-red-200 bg-red-50/70" : "border-[#cfe5d9] bg-[#eef6f2]"
-                                            }`}
-                                    >
-                                        <p className={`mb-2 text-sm font-semibold uppercase tracking-wide ${danger ? "text-red-700" : "text-[#15664f]"}`}>
-                                            {panel === "pw" && "Reset password"}
-                                            {panel === "otp" && "Enter reset OTP"}
-                                            {panel === "edit" && "Edit account"}
-                                            {panel === "rm" && "Delete account"}
-                                            {panel === "del" && "Enter deletion OTP"}
-                                        </p>
-                                        {panel === "pw" && (
-                                            /* RESET STEP 1: bagong password -> OTP sa may-ari */
-                                            <form action={resetUserPassword} className="flex flex-wrap items-center gap-3">
-                                                <input type="hidden" name="userId" value={u.user_id} />
-                                                {/* May Show password (mata) at Clear (X) */}
-                                                <PasswordInput
-                                                    name="password"
-                                                    placeholder="New password (8+ characters)"
-                                                    minLength={8}
-                                                    required
-                                                    autoFocus
-                                                    autoComplete="new-password"
-                                                    suppressHydrationWarning
-                                                    clearable
-                                                    wrapperClassName="w-full"
-                                                    className={`${smallInput} w-full`}
-                                                />
-                                                <ConfirmSubmit
-                                                    title="Send OTP to account owner?"
-                                                    message={`A 6-digit OTP will be emailed to ${u.username}. The password will only change after you enter the OTP they give you.`}
-                                                    confirmLabel="Send OTP"
-                                                    className={btnGreen}
-                                                >
-                                                    <KeyRound className="h-3.5 w-3.5" />
-                                                    Send OTP
-                                                </ConfirmSubmit>
-                                                <Link href="/dashboard/users" className={btnCancel}>
-                                                    Cancel
-                                                </Link>
-                                            </form>
-                                        )}
-
-                                        {panel === "otp" && (
-                                            /* RESET STEP 2: OTP */
-                                            <form action={verifyResetOtp} className="flex flex-wrap items-center gap-3">
-                                                <input type="hidden" name="userId" value={u.user_id} />
-                                                <OtpInput name="otp" autoFocus compact />
-                                                <ConfirmSubmit
-                                                    title="Verify OTP?"
-                                                    message={`The password of ${u.username} will be changed if the OTP is correct.`}
-                                                    confirmLabel="Verify"
-                                                    className={btnGreen}
-                                                >
-                                                    <ShieldCheck className="h-3.5 w-3.5" />
-                                                    Verify
-                                                </ConfirmSubmit>
-                                                <Link href="/dashboard/users" className={btnCancel}>
-                                                    Cancel
-                                                </Link>
-                                            </form>
-                                        )}
-
-                                        {panel === "edit" && (
-                                            <form action={updateUser} className="flex flex-wrap items-center gap-3">
-                                                <input type="hidden" name="userId" value={u.user_id} />
-                                                <input
-                                                    name="username"
-                                                    type="email"
-                                                    defaultValue={u.username}
-                                                    required
-                                                    suppressHydrationWarning
-                                                    className={`${smallInput} w-full`}
-                                                />
-                                                <select required name="role" defaultValue={u.role} className={`${smallInput} w-full`}>
-                                                    {(session.role === "admin" || u.role === "admin") && (
-                                                        <option value="admin">Administrator</option>
+                                    return (
+                                        <Fragment key={u.user_id}>
+                                            <tr className="border-t border-gray-100">
+                                                {/* Larawan */}
+                                                <td className="w-24 px-5 py-3">
+                                                    {u.avatar ? (
+                                                        // eslint-disable-next-line @next/next/no-img-element
+                                                        <img src={u.avatar} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-[#15664f]/30" />
+                                                    ) : (
+                                                        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#eef6f2] text-lg font-semibold text-[#15664f]">
+                                                            {u.username.charAt(0).toUpperCase()}
+                                                        </span>
                                                     )}
-                                                    <option value="ittech">IT Technician</option>
-                                                    <option value="doctor">Doctor</option>
-                                                    <option value="nurse">Nurse</option>
-                                                    <option value="dentist">Dentist</option>
-                                                    <option value="academic_head">Academic Head</option>
-                                                </select>
-                                                {/* Category para sa Academic Head lang (ignored kapag ibang role) */}
-                                                <select name="academicCategory" defaultValue={u.academic_category ?? ""} className={`${smallInput} w-full`}>
-                                                    <option value="">Academic category (Academic Head only)</option>
-                                                    {ACADEMIC_CATEGORIES.map((c) => (
-                                                        <option key={c} value={c}>{ACADEMIC_CATEGORY_LABELS[c]}</option>
-                                                    ))}
-                                                </select>
-                                                <ConfirmSubmit
-                                                    title="Save changes?"
-                                                    message={`Update the account ${u.username}?`}
-                                                    confirmLabel="Save"
-                                                    className={btnGreen}
-                                                >
-                                                    Save Changes
-                                                </ConfirmSubmit>
-                                                <Link href="/dashboard/users" className={btnCancel}>
-                                                    Cancel
-                                                </Link>
-                                            </form>
-                                        )}
+                                                </td>
 
-                                        {panel === "rm" && (
-                                            /* DELETE STEP 1: magpadala ng OTP sa may-ari (kapareho ng Reset Password) */
-                                            <form action={requestDeleteOtp} className="flex flex-wrap items-center gap-3">
-                                                <input type="hidden" name="userId" value={u.user_id} />
-                                                {/* Kumpirmasyon: i-type ang email ng account (kapareho ng format ng Reset Password) */}
-                                                <input
-                                                    name="confirmEmail"
-                                                    type="text"
-                                                    placeholder="Type the email to confirm"
-                                                    pattern={u.username.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}
-                                                    title={`Type ${u.username} exactly to confirm`}
-                                                    required
-                                                    autoFocus
-                                                    autoComplete="off"
-                                                    spellCheck={false}
-                                                    suppressHydrationWarning
-                                                    className={`${smallInput} w-full border-red-300 focus:border-red-600 focus:ring-red-200`}
-                                                />
-                                                <ConfirmSubmit
-                                                    title="Send deletion OTP?"
-                                                    tone="danger"
-                                                    message={`A 6-digit OTP will be emailed to ${u.username}. Enter it to permanently delete this account.`}
-                                                    confirmLabel="Send OTP"
-                                                    className={btnRed}
-                                                >
-                                                    <Mail className="h-3.5 w-3.5" />
-                                                    Send OTP
-                                                </ConfirmSubmit>
-                                                <Link href="/dashboard/users" className={btnCancel}>
-                                                    Cancel
-                                                </Link>
-                                            </form>
-                                        )}
+                                                {/* Email (puwedeng bumaba sa "@") + You */}
+                                                <td className="min-w-0 px-3 py-3">
+                                                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                                        <p className="min-w-0 font-semibold text-gray-900 [overflow-wrap:anywhere]">
+                                                            {u.username.split("@")[0]}
+                                                            {u.username.includes("@") && (
+                                                                <>
+                                                                    <wbr />@{u.username.split("@").slice(1).join("@")}
+                                                                </>
+                                                            )}
+                                                        </p>
+                                                        {isMe && (
+                                                            <span className="shrink-0 rounded-full bg-[#15664f] px-2 py-0.5 text-sm font-semibold text-white">You</span>
+                                                        )}
+                                                    </div>
+                                                </td>
 
-                                        {panel === "del" && (
-                                            /* DELETE STEP 2: OTP mula sa may-ari */
-                                            <form action={confirmDeleteOtp} className="flex flex-wrap items-center gap-3">
-                                                <input type="hidden" name="userId" value={u.user_id} />
-                                                <OtpInput name="otp" autoFocus compact />
-                                                <ConfirmSubmit
-                                                    title="Permanently delete account?"
-                                                    message={`The account ${u.username} will be permanently deleted if the OTP is correct. This can't be undone.`}
-                                                    confirmLabel="Delete"
-                                                    className={btnRed}
-                                                >
-                                                    <Trash2 className="h-3.5 w-3.5" />
-                                                    Confirm Delete
-                                                </ConfirmSubmit>
-                                                <Link href="/dashboard/users" className={btnCancel}>
-                                                    Cancel
-                                                </Link>
-                                            </form>
-                                        )}
-                                    </div>
-                                )}
-                            </article>
-                        );
-                    })}
-                </div>
-            </section>
+                                                {/* Role */}
+                                                <td className="px-3 py-3 text-center">
+                                                    <RoleBadge role={u.role} />
+                                                </td>
+
+                                                {/* Petsa */}
+                                                <td className="px-3 py-3 text-left">
+                                                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm text-gray-600">
+                                                        <CalendarDays className="h-4 w-4" />
+                                                        {formatCreated(u.created_at)}
+                                                    </span>
+                                                </td>
+
+                                                {/* Actions */}
+                                                <td className="px-5 py-3 text-right">
+                                                    <RowActionMenu actions={actions} label={`Actions for ${u.username}`} />
+                                                </td>
+                                            </tr>
+
+                                            {/* Panel ng Reset / Edit / Delete sa loob ng card */}
+                                            {panel && (
+                                                <tr>
+                                                    <td colSpan={5} className="px-5 pb-4">
+                                                        <div
+                                                            className={`col-span-5 mt-2 rounded-lg border p-3 ${danger ? "border-red-200 bg-red-50/70" : "border-[#cfe5d9] bg-[#eef6f2]"
+                                                                }`}
+                                                        >
+                                                            <p className={`mb-2 text-sm font-semibold uppercase tracking-wide ${danger ? "text-red-700" : "text-[#15664f]"}`}>
+                                                                {panel === "pw" && "Reset password"}
+                                                                {panel === "otp" && "Enter reset OTP"}
+                                                                {panel === "edit" && "Edit account"}
+                                                                {panel === "rm" && "Delete account"}
+                                                                {panel === "del" && "Enter deletion OTP"}
+                                                            </p>
+                                                            {panel === "pw" && (
+                                                                /* RESET STEP 1: bagong password -> OTP sa may-ari */
+                                                                <form action={resetUserPassword} className="flex flex-wrap items-center gap-3">
+                                                                    <input type="hidden" name="userId" value={u.user_id} />
+                                                                    {/* May Show password (mata) at Clear (X) */}
+                                                                    <PasswordInput
+                                                                        name="password"
+                                                                        placeholder="New password (8+ characters)"
+                                                                        minLength={8}
+                                                                        required
+                                                                        autoFocus
+                                                                        autoComplete="new-password"
+                                                                        suppressHydrationWarning
+                                                                        clearable
+                                                                        wrapperClassName="w-full"
+                                                                        className={`${smallInput} w-full`}
+                                                                    />
+                                                                    <ConfirmSubmit
+                                                                        title="Send OTP to account owner?"
+                                                                        message={`A 6-digit OTP will be emailed to ${u.username}. The password will only change after you enter the OTP they give you.`}
+                                                                        confirmLabel="Send OTP"
+                                                                        className={btnGreen}
+                                                                    >
+                                                                        <KeyRound className="h-3.5 w-3.5" />
+                                                                        Send OTP
+                                                                    </ConfirmSubmit>
+                                                                    <Link href="/dashboard/users" className={btnCancel}>
+                                                                        Cancel
+                                                                    </Link>
+                                                                </form>
+                                                            )}
+
+                                                            {panel === "otp" && (
+                                                                /* RESET STEP 2: OTP */
+                                                                <form action={verifyResetOtp} className="flex flex-wrap items-center gap-3">
+                                                                    <input type="hidden" name="userId" value={u.user_id} />
+                                                                    <OtpInput name="otp" autoFocus compact />
+                                                                    <ConfirmSubmit
+                                                                        title="Verify OTP?"
+                                                                        message={`The password of ${u.username} will be changed if the OTP is correct.`}
+                                                                        confirmLabel="Verify"
+                                                                        className={btnGreen}
+                                                                    >
+                                                                        <ShieldCheck className="h-3.5 w-3.5" />
+                                                                        Verify
+                                                                    </ConfirmSubmit>
+                                                                    <Link href="/dashboard/users" className={btnCancel}>
+                                                                        Cancel
+                                                                    </Link>
+                                                                </form>
+                                                            )}
+
+                                                            {panel === "edit" && (
+                                                                <form action={updateUser} className="flex flex-wrap items-center gap-3">
+                                                                    <input type="hidden" name="userId" value={u.user_id} />
+                                                                    <input
+                                                                        name="username"
+                                                                        type="email"
+                                                                        defaultValue={u.username}
+                                                                        required
+                                                                        suppressHydrationWarning
+                                                                        className={`${smallInput} w-full`}
+                                                                    />
+                                                                    <select required name="role" defaultValue={u.role} className={`${smallInput} w-full`}>
+                                                                        {(session.role === "admin" || u.role === "admin") && (
+                                                                            <option value="admin">Administrator</option>
+                                                                        )}
+                                                                        <option value="ittech">IT Technician</option>
+                                                                        <option value="doctor">Doctor</option>
+                                                                        <option value="nurse">Nurse</option>
+                                                                        <option value="dentist">Dentist</option>
+                                                                        <option value="academic_head">Academic Head</option>
+                                                                    </select>
+                                                                    {/* Category para sa Academic Head lang (ignored kapag ibang role) */}
+                                                                    <select name="academicCategory" defaultValue={u.academic_category ?? ""} className={`${smallInput} w-full`}>
+                                                                        <option value="">Academic category (Academic Head only)</option>
+                                                                        {ACADEMIC_CATEGORIES.map((c) => (
+                                                                            <option key={c} value={c}>{ACADEMIC_CATEGORY_LABELS[c]}</option>
+                                                                        ))}
+                                                                    </select>
+                                                                    <ConfirmSubmit
+                                                                        title="Save changes?"
+                                                                        message={`Update the account ${u.username}?`}
+                                                                        confirmLabel="Save"
+                                                                        className={btnGreen}
+                                                                    >
+                                                                        Save Changes
+                                                                    </ConfirmSubmit>
+                                                                    <Link href="/dashboard/users" className={btnCancel}>
+                                                                        Cancel
+                                                                    </Link>
+                                                                </form>
+                                                            )}
+
+                                                            {panel === "rm" && (
+                                                                /* DELETE STEP 1: magpadala ng OTP sa may-ari (kapareho ng Reset Password) */
+                                                                <form action={requestDeleteOtp} className="flex flex-wrap items-center gap-3">
+                                                                    <input type="hidden" name="userId" value={u.user_id} />
+                                                                    {/* Kumpirmasyon: i-type ang email ng account (kapareho ng format ng Reset Password) */}
+                                                                    <input
+                                                                        name="confirmEmail"
+                                                                        type="text"
+                                                                        placeholder="Type the email to confirm"
+                                                                        pattern={u.username.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}
+                                                                        title={`Type ${u.username} exactly to confirm`}
+                                                                        required
+                                                                        autoFocus
+                                                                        autoComplete="off"
+                                                                        spellCheck={false}
+                                                                        suppressHydrationWarning
+                                                                        className={`${smallInput} w-full border-red-300 focus:border-red-600 focus:ring-red-200`}
+                                                                    />
+                                                                    <ConfirmSubmit
+                                                                        title="Send deletion OTP?"
+                                                                        tone="danger"
+                                                                        message={`A 6-digit OTP will be emailed to ${u.username}. Enter it to permanently delete this account.`}
+                                                                        confirmLabel="Send OTP"
+                                                                        className={btnRed}
+                                                                    >
+                                                                        <Mail className="h-3.5 w-3.5" />
+                                                                        Send OTP
+                                                                    </ConfirmSubmit>
+                                                                    <Link href="/dashboard/users" className={btnCancel}>
+                                                                        Cancel
+                                                                    </Link>
+                                                                </form>
+                                                            )}
+
+                                                            {panel === "del" && (
+                                                                /* DELETE STEP 2: OTP mula sa may-ari */
+                                                                <form action={confirmDeleteOtp} className="flex flex-wrap items-center gap-3">
+                                                                    <input type="hidden" name="userId" value={u.user_id} />
+                                                                    <OtpInput name="otp" autoFocus compact />
+                                                                    <ConfirmSubmit
+                                                                        title="Permanently delete account?"
+                                                                        message={`The account ${u.username} will be permanently deleted if the OTP is correct. This can't be undone.`}
+                                                                        confirmLabel="Delete"
+                                                                        className={btnRed}
+                                                                    >
+                                                                        <Trash2 className="h-3.5 w-3.5" />
+                                                                        Confirm Delete
+                                                                    </ConfirmSubmit>
+                                                                    <Link href="/dashboard/users" className={btnCancel}>
+                                                                        Cancel
+                                                                    </Link>
+                                                                </form>
+                                                            )}
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            )}
+                                        </Fragment>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            ))}
         </main>
     );
 }

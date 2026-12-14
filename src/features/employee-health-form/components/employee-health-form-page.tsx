@@ -215,7 +215,7 @@ export default async function EmployeeHealthFormPage({ searchParams }: Props) {
 
                 {selected && canEdit && (
                     <div className="flex flex-wrap gap-3">
-                        <PrintButton />
+                        <PrintButton recordType="employee_health_record" recordId={selected?.employee_id} />
                         <ConfirmLink
                             href={`${BASE}/edit?employee=${encodeURIComponent(selected.employee_number)}`}
                             title={form ? "Edit form" : "Fill out form"}
