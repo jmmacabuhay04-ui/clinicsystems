@@ -17,7 +17,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth/session";
 import ConfirmLink from "@/components/shared/confirm-link";
 import UserMenu from "@/components/shared/user-menu";
-import NotificationBell from "@/components/shared/notification-bell";
+import NotificationBell, { type BellPerson } from "@/components/shared/notification-bell";
 import StudentSearch from "./student-search";
 import ReasonTabs from "./reason-tabs";
 import { staffDisplayName } from "@/lib/display-name";
@@ -1196,29 +1196,65 @@ export default async function DashboardPage({
         tone: "amber" as const,
     };
 
-    // Medical Certificate (Doctor): clinic certificate na kakalabas lang sa 2-day hold (huling 7 araw)
-    let releasedCertificates = 0;
+    // Medical Certificate (Doctor): clinic certificate na hindi pa nabubuksan ng doctor (student at employee).
+    // Nawawala sa bell kapag na-view na (viewed_at).
+    let certPeople: BellPerson[] = [];
     if (role === "doctor") {
         try {
-            const rows = await prisma.$queryRaw<{ total: number }[]>`
-                SELECT COUNT(*)::int AS total FROM student_medical_certificates
-                WHERE source = 'clinic'
-                  AND archived_at IS NULL
-                  AND uploaded_by = ${Number(session.userId)}
-                  AND created_at <= NOW() - INTERVAL '1 day'
-                  AND created_at >= NOW() - INTERVAL '8 days'
-            `;
-            releasedCertificates = Number(rows[0]?.total ?? 0);
+            const [studentRows, employeeRows] = await Promise.all([
+                prisma.$queryRaw<{ id: number; first_name: string; last_name: string; student_number: string; created_at: Date }[]>`
+                    SELECT c.id, s.first_name, s.last_name, s.student_number, c.created_at
+                    FROM student_medical_certificates c
+                    JOIN students s ON s.student_id = c.student_id
+                    WHERE c.source = 'clinic'
+                      AND c.archived_at IS NULL
+                      AND c.viewed_at IS NULL
+                      AND s.archived_at IS NULL
+                      AND c.uploaded_by = ${Number(session.userId)}
+                      AND c.created_at <= NOW() - INTERVAL '1 day'
+                `,
+                prisma.$queryRaw<{ id: number; first_name: string; last_name: string; employee_number: string; created_at: Date }[]>`
+                    SELECT c.id, e.first_name, e.last_name, e.employee_number, c.created_at
+                    FROM employee_medical_certificates c
+                    JOIN employees e ON e.employee_id = c.employee_id
+                    WHERE c.source = 'clinic'
+                      AND c.archived_at IS NULL
+                      AND c.viewed_at IS NULL
+                      AND e.archived_at IS NULL
+                      AND c.uploaded_by = ${Number(session.userId)}
+                      AND c.created_at <= NOW() - INTERVAL '1 day'
+                `,
+            ]);
+            const people = [
+                ...studentRows.map((r) => ({
+                    key: `s-${r.id}`,
+                    name: `${r.first_name} ${r.last_name}`,
+                    detail: `Student · ${r.student_number}`,
+                    href: `/dashboard/student-health-records?student=${encodeURIComponent(r.student_number)}&tab=certificate`,
+                    at: new Date(r.created_at).getTime(),
+                })),
+                ...employeeRows.map((r) => ({
+                    key: `e-${r.id}`,
+                    name: `${r.first_name} ${r.last_name}`,
+                    detail: `Employee · ${r.employee_number}`,
+                    href: `/dashboard/employee-health-records?employee=${encodeURIComponent(r.employee_number)}&tab=certificates`,
+                    at: new Date(r.created_at).getTime(),
+                })),
+            ];
+            certPeople = people
+                .sort((a, b) => b.at - a.at)
+                .map((p) => ({ key: p.key, name: p.name, detail: p.detail, href: p.href }));
         } catch {
-            releasedCertificates = 0;
+            certPeople = [];
         }
     }
     const certificateBell = {
         label: "Medical Certificates",
         hint: "Clinic certificates now available for release",
-        count: releasedCertificates,
+        count: certPeople.length,
         href: "/dashboard/student-health-records",
         tone: "green" as const,
+        people: certPeople,
     };
 
     // IT Technician: welcome banner + bell ng Password Requests (walang clinic data)

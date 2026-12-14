@@ -243,7 +243,7 @@ export default function AdminSidebar({ username, displayName: savedName, role, a
     return (
         <>
             {/* PHONE: top bar na laging nasa taas (nakatago sa md pataas) */}
-            <header className="sticky top-0 z-30 flex h-14 items-center justify-between bg-[#15664f] px-4 text-white shadow-md md:hidden">
+            <header className="sticky top-0 z-30 flex h-14 items-center justify-between bg-[#15664f] px-4 text-white shadow-md md:hidden print:hidden">
                 <Link
                     href="/dashboard"
                     className="flex items-center gap-2.5"

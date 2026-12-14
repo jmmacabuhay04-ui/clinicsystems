@@ -99,7 +99,7 @@ export default async function EditHealthDeclarationPage({ searchParams }: Props)
             </Link>
 
             <div>
-                <h1 className="text-3xl font-semibold text-gray-900">
+                <h1 className="text-3xl font-semibold text-[#10523f]">
                     Student Information and Health Status Declaration
                 </h1>
                 <p className="mt-1 text-gray-600">

@@ -115,7 +115,7 @@ export default async function EditEmployeeHealthFormPage({ searchParams }: Props
             </Link>
 
             <div>
-                <h1 className="text-3xl font-semibold text-gray-900">Employee&apos;s Health Record</h1>
+                <h1 className="text-3xl font-semibold text-[#10523f]">Employee&apos;s Health Record</h1>
                 <p className="mt-1 text-gray-600">
                     {employee.last_name}, {employee.first_name} · {employee.employee_number}
                 </p>

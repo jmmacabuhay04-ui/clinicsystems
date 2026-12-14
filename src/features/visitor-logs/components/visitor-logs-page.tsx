@@ -50,8 +50,8 @@ export default async function VisitorRecordingPage({ searchParams }: Props) {
     const isAdmin = session.role.toLowerCase() === "admin";
     const params = await searchParams;
     // Tab: "today" = Today's Visitors (default), "all" = All Visitors (lahat ng petsa)
-    // Admin: All Visitors lang (gaya ng Referral Slips na All Slips lang sa admin)
-    const tab = isAdmin || params.tab === "all" ? "all" : "today";
+    // Lahat ng tab ang nakikita, pati ng admin (view only)
+    const tab = params.tab === "all" ? "all" : "today";
 
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
 
@@ -148,7 +148,7 @@ export default async function VisitorRecordingPage({ searchParams }: Props) {
                 options={[
                     { key: "today", label: "Today's Visitors", href: `${BASE}?tab=today`, count: todayCount, icon: <Users /> },
                     { key: "all", label: "All Visitors", href: `${BASE}?tab=all`, count: allCount, icon: <Files /> },
-                ].filter((o) => !isAdmin || o.key === "all")}
+                ]}
             />
 
             {/* Stats */}

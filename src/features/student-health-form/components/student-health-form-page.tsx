@@ -97,7 +97,7 @@ function answerLabel(answer?: string) {
 
 function Row({ label, value }: { label: string; value: string }) {
     return (
-        <p className="break-words text-sm">
+        <p className="break-words text-sm print:text-xs">
             <span className="font-semibold text-gray-600">{label}:</span>{" "}
             <span className="text-gray-900">{value}</span>
         </p>
@@ -106,11 +106,11 @@ function Row({ label, value }: { label: string; value: string }) {
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
     return (
-        <div className="min-w-0 rounded-xl border-2 border-[#cfe5d9] bg-white p-5 shadow-md shadow-[#15664f]/10 md:p-6">
+        <div className="min-w-0 rounded-xl border-2 border-[#cfe5d9] bg-white p-5 shadow-md shadow-[#15664f]/10 md:p-6 print:break-inside-avoid print:p-3">
             <h3 className="border-l-4 border-[#15664f] pl-3 text-sm font-semibold uppercase tracking-wide text-gray-900">
                 {title}
             </h3>
-            <div className="mt-3 md:mt-4">{children}</div>
+            <div className="mt-3 md:mt-4 print:mt-2">{children}</div>
         </div>
     );
 }
@@ -204,7 +204,7 @@ export default async function StudentHealthFormPage({ searchParams }: Props) {
                 </div>
             )}
 
-            <div className="min-w-0 space-y-4 lg:space-y-6">
+            <div className="min-w-0 space-y-4 lg:space-y-6 print:space-y-2">
                 {!selected && (
                     <PersonPicker
                         canEdit={canEdit}
@@ -233,7 +233,7 @@ export default async function StudentHealthFormPage({ searchParams }: Props) {
                     />
                 )}
 
-                <section className="min-w-0 space-y-4 lg:space-y-6">
+                <section className="min-w-0 space-y-4 lg:space-y-6 print:space-y-2">
                     {selected && <BackToList href={q ? `${BASE}?q=${encodeURIComponent(q)}` : BASE} />}
 
                     {selected && !form && (
@@ -261,7 +261,7 @@ export default async function StudentHealthFormPage({ searchParams }: Props) {
                                 <h2 className="text-center text-base font-bold uppercase tracking-wide text-[#15664f] md:text-lg">
                                     Student&apos;s Health Record
                                 </h2>
-                                <div className="mt-4 grid gap-x-8 gap-y-2 md:mt-5 md:grid-cols-2">
+                                <div className="mt-4 grid gap-x-8 gap-y-2 md:mt-5 md:grid-cols-2 print:mt-2 print:grid-cols-2 print:gap-y-1">
                                     <Row
                                         label="Name"
                                         value={`${selected.first_name}${selected.middle_name ? ` ${selected.middle_name}` : ""
@@ -284,7 +284,7 @@ export default async function StudentHealthFormPage({ searchParams }: Props) {
                             </div>
 
                             <Card title="Parents / Guardian">
-                                <div className="grid gap-x-8 gap-y-2 md:grid-cols-3">
+                                <div className="grid gap-x-8 gap-y-2 md:grid-cols-3 print:grid-cols-3 print:gap-y-1">
                                     <Row label="Father" value={val(form.father_name)} />
                                     <Row label="Occupation" value={val(form.father_occupation)} />
                                     <Row label="Contact" value={val(form.father_contact)} />
@@ -298,7 +298,7 @@ export default async function StudentHealthFormPage({ searchParams }: Props) {
                             </Card>
 
                             <Card title="Hospital, Doctor & Emergency Contact">
-                                <div className="grid gap-x-8 gap-y-2 md:grid-cols-2">
+                                <div className="grid gap-x-8 gap-y-2 md:grid-cols-2 print:grid-cols-2 print:gap-y-1">
                                     <Row label="Hospital of Choice" value={val(form.hospital_choice)} />
                                     <Row label="Hospital Address" value={val(form.hospital_address)} />
                                     <Row label="Hospital Contact" value={val(form.hospital_contact)} />
@@ -311,7 +311,7 @@ export default async function StudentHealthFormPage({ searchParams }: Props) {
                             </Card>
 
                             <Card title="A. Past Medical History">
-                                <div className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                                <div className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3 print:text-xs print:gap-y-0.5">
                                     {PAST_HISTORY.map((item) => (
                                         <p key={item.key} className="flex justify-between gap-3">
                                             <span className="min-w-0 break-words text-gray-600">{item.label}</span>
@@ -335,7 +335,7 @@ export default async function StudentHealthFormPage({ searchParams }: Props) {
                             <Card title="B. Family Medical History">
                                 {/* Tatlong makikitid na column lang ito, kaya table pa rin sa mobile; may scroll kung masikip */}
                                 <div className="overflow-x-auto">
-                                    <table className="w-full text-left text-sm">
+                                    <table className="w-full text-left text-sm print:text-xs">
                                         <thead className="bg-[#f6faf8] text-gray-600">
                                             <tr>
                                                 <th className="px-2 py-2 font-medium md:px-3">Disease</th>
@@ -380,7 +380,7 @@ export default async function StudentHealthFormPage({ searchParams }: Props) {
                                 {Object.keys(other).length === 0 ? (
                                     <p className="text-sm text-gray-600">No entries.</p>
                                 ) : (
-                                    <div className="grid gap-x-8 gap-y-1.5 md:grid-cols-2">
+                                    <div className="grid gap-x-8 gap-y-1.5 md:grid-cols-2 print:grid-cols-2 print:gap-y-0.5">
                                         {Object.entries(other).map(([key, value]) => (
                                             <Row key={key} label={key.replace(/_/g, " ")} value={value} />
                                         ))}
@@ -424,7 +424,7 @@ export default async function StudentHealthFormPage({ searchParams }: Props) {
                             </Card>
 
                             <Card title="Consent for Treatment">
-                                <div className="grid gap-x-8 gap-y-2 md:grid-cols-3">
+                                <div className="grid gap-x-8 gap-y-2 md:grid-cols-3 print:grid-cols-3 print:gap-y-1">
                                     <Row label="Parent / Guardian" value={val(form.consent_name)} />
                                     <Row label="Relationship" value={val(form.consent_relationship)} />
                                     <Row label="Date" value={fmt(form.consent_date)} />

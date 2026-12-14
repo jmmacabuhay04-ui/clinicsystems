@@ -126,34 +126,20 @@ async function issueClinicCertificateInner(
     const category = categoryDetail ? `Student - ${categoryDetail}` : "Student";
 
     const pdf = buildCertificatePdf(
-        [
-            // Layout na tugma sa print copy (certificate-print-sheet.tsx).
-            { text: "BATANGAS COLLEGE OF ARTS AND SCIENCES", size: 15, bold: true, align: "center", gap: 4 },
-            { text: "School Clinic", size: 12, align: "center", gap: 22 },
-            { text: "Health Clinic", size: 24, bold: true, align: "center", gap: 46 },
-            { text: `DATE: ${issued}`, size: 11, align: "right", gap: 34 },
-            { text: "MEDICAL CERTIFICATE", size: 17, bold: true, align: "center", gap: 46 },
-            { text: `This is to certify that Mr. / Mrs. ${fullName}`, size: 12, gap: 16 },
-            {
-                text: `Age / Sex: ${ageSex} has been seen and examined on ${issued}${diagnosis ? ` and was diagnosed to have ${diagnosis}` : ""}.`,
-                size: 12,
-                gap: 16,
-            },
-            { text: `I therefore recommend ${remarks || "None"}.`, size: 12, gap: 16 },
-            {
-                text: `This certificate is being issued upon the request of the above mentioned name for ${purpose} (excluding legal matters).`,
-                size: 10,
-                gap: 110,
-            },
-            { text: "______________________________", size: 11, align: "right", gap: 4 },
-            { text: specialty.toUpperCase(), size: 11, bold: true, align: "right", gap: 0 },
-        ],
         {
-            header: {
+            name: fullName,
+            ageSex,
+            issued,
+            diagnosis,
+            purpose,
+            remarks: remarks || "None",
+            specialty,
+        },
+        {
+            logo: {
                 jpeg: Buffer.from(BCAS_HEADER_JPEG_BASE64, "base64"),
                 width: BCAS_HEADER_WIDTH,
                 height: BCAS_HEADER_HEIGHT,
-                drawWidth: 80,
             },
         },
     );
@@ -276,14 +262,14 @@ export async function GET(req: Request, { params }: { params: Promise<{ studentI
     // ?id=<certificate id> para sa partikular na upload (Medical Certificate tab); kung wala, ang pinakabago.
     const certId = Number(new URL(req.url).searchParams.get("id")) || 0;
     const rows = certId
-        ? await prisma.$queryRaw<{ file_name: string; mime_type: string; file_data: Buffer; source: string; created_at: Date }[]>`
-            SELECT file_name, mime_type, file_data, source, created_at
+        ? await prisma.$queryRaw<{ id: number; file_name: string; mime_type: string; file_data: Buffer; source: string; created_at: Date }[]>`
+            SELECT id, file_name, mime_type, file_data, source, created_at
             FROM student_medical_certificates
             WHERE student_id = ${id} AND id = ${certId}
             LIMIT 1
         `
-        : await prisma.$queryRaw<{ file_name: string; mime_type: string; file_data: Buffer; source: string; created_at: Date }[]>`
-            SELECT file_name, mime_type, file_data, source, created_at
+        : await prisma.$queryRaw<{ id: number; file_name: string; mime_type: string; file_data: Buffer; source: string; created_at: Date }[]>`
+            SELECT id, file_name, mime_type, file_data, source, created_at
             FROM student_medical_certificates
             WHERE student_id = ${id} AND archived_at IS NULL
             ORDER BY created_at DESC, id DESC
@@ -296,6 +282,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ studentI
     // Clinic certificate: hindi pa ma-release hangga't hindi lumipas ang 1 araw mula sa issue
     if (cert.source === "clinic" && Date.now() < new Date(cert.created_at).getTime() + 1 * 24 * 60 * 60 * 1000) {
         return text("This certificate is not yet available for release.", 403);
+    }
+
+    // Doctor na nakakita ng clinic certificate: markahan para mawala sa bell count
+    if (session.role === "doctor" && cert.source === "clinic") {
+        // Hindi dapat pumalya ang pag-download dahil lang sa pagmarka nito
+        try {
+            await prisma.$executeRaw`UPDATE student_medical_certificates SET viewed_at = COALESCE(viewed_at, now()) WHERE id = ${cert.id}`;
+        } catch (err) {
+            console.error("[medical-certificate] viewed_at update failed:", err);
+        }
     }
 
     await logAccess(

@@ -123,7 +123,7 @@ export default async function EditDentalHealthFormPage({ searchParams }: Props) 
             </Link>
 
             <div>
-                <h1 className="text-3xl font-semibold text-gray-900">
+                <h1 className="text-3xl font-semibold text-[#10523f]">
                     Student&apos;s Dental Health Record
                 </h1>
                 <p className="mt-1 text-gray-600">

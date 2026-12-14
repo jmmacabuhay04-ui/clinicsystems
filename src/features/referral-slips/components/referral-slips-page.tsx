@@ -77,8 +77,8 @@ export default async function ReferralSlipsPage({ searchParams }: Props) {
     }).format(new Date());
 
     const params = await searchParams;
-    // Admin (view only): All Slips lang ang tab. Iba (Nurse, Doctor...): lahat ng tab.
-    const visibleTabs = canEdit ? tabs : tabs.filter((t) => t.key === "all");
+    // Lahat ng tab ang nakikita. Admin (view only): walang form, pero makikita ang tatlong tab.
+    const visibleTabs = tabs;
     const tab = visibleTabs.some((t) => t.key === params.tab) ? params.tab! : visibleTabs[0].key;
 
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
