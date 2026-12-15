@@ -1196,13 +1196,20 @@ export default async function DashboardPage({
         tone: "amber" as const,
     };
 
-    // Medical Certificate (Doctor): clinic certificate na hindi pa nabubuksan ng doctor (student at employee).
-    // Nawawala sa bell kapag na-view na (viewed_at).
+
+    // Medical Certificate (Doctor): clinic certificate na in-issue ng doctor na ito at lumipas na ang 1 araw.
+    // Kapag wala pa ang viewed_at column sa database, tatakbo ulit ang query na walang viewed_at filter
+    // para hindi mawala ang bell.
     let certPeople: BellPerson[] = [];
     if (role === "doctor") {
-        try {
-            const [studentRows, employeeRows] = await Promise.all([
-                prisma.$queryRaw<{ id: number; first_name: string; last_name: string; student_number: string; created_at: Date }[]>`
+        const doctorId = Number(session.userId);
+        type StudentCertRow = { id: number; first_name: string; last_name: string; student_number: string; created_at: Date };
+        type EmployeeCertRow = { id: number; first_name: string; last_name: string; employee_number: string; created_at: Date };
+        const missingViewedAt = (err: unknown) => String(err).includes("viewed_at");
+
+        const fetchStudentCerts = async (): Promise<StudentCertRow[]> => {
+            try {
+                return await prisma.$queryRaw<StudentCertRow[]>`
                     SELECT c.id, s.first_name, s.last_name, s.student_number, c.created_at
                     FROM student_medical_certificates c
                     JOIN students s ON s.student_id = c.student_id
@@ -1210,10 +1217,27 @@ export default async function DashboardPage({
                       AND c.archived_at IS NULL
                       AND c.viewed_at IS NULL
                       AND s.archived_at IS NULL
-                      AND c.uploaded_by = ${Number(session.userId)}
+                      AND c.uploaded_by = ${doctorId}
                       AND c.created_at <= NOW() - INTERVAL '1 day'
-                `,
-                prisma.$queryRaw<{ id: number; first_name: string; last_name: string; employee_number: string; created_at: Date }[]>`
+                `;
+            } catch (err) {
+                if (!missingViewedAt(err)) throw err;
+                return prisma.$queryRaw<StudentCertRow[]>`
+                    SELECT c.id, s.first_name, s.last_name, s.student_number, c.created_at
+                    FROM student_medical_certificates c
+                    JOIN students s ON s.student_id = c.student_id
+                    WHERE c.source = 'clinic'
+                      AND c.archived_at IS NULL
+                      AND s.archived_at IS NULL
+                      AND c.uploaded_by = ${doctorId}
+                      AND c.created_at <= NOW() - INTERVAL '1 day'
+                `;
+            }
+        };
+
+        const fetchEmployeeCerts = async (): Promise<EmployeeCertRow[]> => {
+            try {
+                return await prisma.$queryRaw<EmployeeCertRow[]>`
                     SELECT c.id, e.first_name, e.last_name, e.employee_number, c.created_at
                     FROM employee_medical_certificates c
                     JOIN employees e ON e.employee_id = c.employee_id
@@ -1221,10 +1245,31 @@ export default async function DashboardPage({
                       AND c.archived_at IS NULL
                       AND c.viewed_at IS NULL
                       AND e.archived_at IS NULL
-                      AND c.uploaded_by = ${Number(session.userId)}
+                      AND c.uploaded_by = ${doctorId}
                       AND c.created_at <= NOW() - INTERVAL '1 day'
-                `,
-            ]);
+                `;
+            } catch (err) {
+                if (!missingViewedAt(err)) throw err;
+                return prisma.$queryRaw<EmployeeCertRow[]>`
+                    SELECT c.id, e.first_name, e.last_name, e.employee_number, c.created_at
+                    FROM employee_medical_certificates c
+                    JOIN employees e ON e.employee_id = c.employee_id
+                    WHERE c.source = 'clinic'
+                      AND c.archived_at IS NULL
+                      AND e.archived_at IS NULL
+                      AND c.uploaded_by = ${doctorId}
+                      AND c.created_at <= NOW() - INTERVAL '1 day'
+                `;
+            }
+        };
+
+        try {
+            const [studentRes, employeeRes] = await Promise.allSettled([fetchStudentCerts(), fetchEmployeeCerts()]);
+            // Hiwalay ang dalawa: kapag may pumalya, hindi mawawala ang isa pa
+            if (studentRes.status === "rejected") console.error("[dashboard] student certificate bell query failed:", studentRes.reason);
+            if (employeeRes.status === "rejected") console.error("[dashboard] employee certificate bell query failed:", employeeRes.reason);
+            const studentRows = studentRes.status === "fulfilled" ? studentRes.value : [];
+            const employeeRows = employeeRes.status === "fulfilled" ? employeeRes.value : [];
             const people = [
                 ...studentRows.map((r) => ({
                     key: `s-${r.id}`,
@@ -1244,7 +1289,8 @@ export default async function DashboardPage({
             certPeople = people
                 .sort((a, b) => b.at - a.at)
                 .map((p) => ({ key: p.key, name: p.name, detail: p.detail, href: p.href }));
-        } catch {
+        } catch (err) {
+            console.error("[dashboard] medical certificate bell query failed:", err);
             certPeople = [];
         }
     }
@@ -1252,9 +1298,8 @@ export default async function DashboardPage({
         label: "Medical Certificates",
         hint: "Clinic certificates now available for release",
         count: certPeople.length,
-        href: "/dashboard/student-health-records",
+        href: "/dashboard/issued-certificates",
         tone: "green" as const,
-        people: certPeople,
     };
 
     // IT Technician: welcome banner + bell ng Password Requests (walang clinic data)

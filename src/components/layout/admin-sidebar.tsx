@@ -418,7 +418,7 @@ export default function AdminSidebar({ username, displayName: savedName, role, a
                                                                 className={`h-[18px] w-[18px] shrink-0 ${childActive ? "text-amber-300" : ""}`}
                                                                 strokeWidth={1.8}
                                                             />
-                                                            <span className="truncate">{child.label}</span>
+                                                            <span className="min-w-0 leading-snug">{child.label}</span>
                                                         </Link>
                                                     );
                                                 })}
@@ -456,7 +456,7 @@ export default function AdminSidebar({ username, displayName: savedName, role, a
                                             className={`h-5 w-5 shrink-0 ${active ? "text-amber-300" : ""}`}
                                             strokeWidth={1.8}
                                         />
-                                        <span className={`truncate ${collapsed ? "md:hidden" : ""}`}>{item.label}</span>
+                                        <span className={`min-w-0 leading-snug ${collapsed ? "md:hidden" : ""}`}>{item.label}</span>
                                     </Link>
                                 </div>
                             );

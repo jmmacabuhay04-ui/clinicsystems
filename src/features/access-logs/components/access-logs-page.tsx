@@ -134,7 +134,8 @@ export default async function AccessLogsPage({ searchParams }: Props) {
     const yearFilter = yearParam && yearParam !== "all" ? Number(yearParam) || null : null;
     const years = [...new Set([...(await getAccessYears()), Number(currentYear)])].sort((a, b) => b - a);
 
-    const logs = await getAccessLogs(5000, yearFilter);
+    // Staff lang ang ipinapakita; hindi kasama ang student portal activity (nananatili pa rin sa database)
+    const logs = (await getAccessLogs(5000, yearFilter)).filter((l) => l.actor_role !== "student");
 
     const viewCount = logs.filter((l) => l.action === "view").length;
     // Bilang ng distinct na user (by ID, hindi by pangalan, para hindi mabilang ang iisang tao nang dalawang beses)

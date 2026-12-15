@@ -229,16 +229,17 @@ export default async function UsersPage({ searchParams }: Props) {
                     </div>
 
                     {/* items-start: kapag may bukas na form sa isang card, hindi hahaba ang ibang card sa hanay */}
-                    <div className="overflow-hidden rounded-xl border-2 border-[#cfe5d9] bg-white shadow-md shadow-[#15664f]/10">
-                        <table className="w-full table-fixed text-sm">
+                    <div className="overflow-x-auto rounded-xl border-2 border-[#cfe5d9] bg-white shadow-md shadow-[#15664f]/10">
+                        <table className="w-full min-w-[52rem] table-fixed text-sm">
                             {/* Header ng table, kapareho ng Access Logs */}
                             <thead className="bg-[#f6faf8] text-sm font-semibold uppercase tracking-wide text-gray-600">
                                 <tr>
                                     <th className="w-24 px-5 py-3 text-left" aria-hidden="true" />
-                                    <th className="px-3 py-3 text-left">Email</th>
+                                    <th className="w-[calc(50%-11rem)] px-3 py-3 text-left">Email</th>
                                     <th className="w-40 px-3 py-3 text-center">Role</th>
-                                    <th className="w-48 px-3 py-3 text-left">Date Created</th>
-                                    <th className="w-24 px-5 py-3 text-right">Actions</th>
+                                    <th className="w-[calc(25%-11rem)]" aria-hidden="true" />
+                                    <th className="w-48 px-3 py-3 text-center">Date Created</th>
+                                    <th className="w-[calc(25%-6rem)] px-5 py-3 text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -330,8 +331,10 @@ export default async function UsersPage({ searchParams }: Props) {
                                                     <RoleBadge role={u.role} />
                                                 </td>
 
+                                                <td aria-hidden="true" />
+
                                                 {/* Petsa */}
-                                                <td className="px-3 py-3 text-left">
+                                                <td className="px-3 py-3 text-center">
                                                     <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm text-gray-600">
                                                         <CalendarDays className="h-4 w-4" />
                                                         {formatCreated(u.created_at)}
@@ -347,7 +350,7 @@ export default async function UsersPage({ searchParams }: Props) {
                                             {/* Panel ng Reset / Edit / Delete sa loob ng card */}
                                             {panel && (
                                                 <tr>
-                                                    <td colSpan={5} className="px-5 pb-4">
+                                                    <td colSpan={6} className="px-5 pb-4">
                                                         <div
                                                             className={`col-span-5 mt-2 rounded-lg border p-3 ${danger ? "border-red-200 bg-red-50/70" : "border-[#cfe5d9] bg-[#eef6f2]"
                                                                 }`}
