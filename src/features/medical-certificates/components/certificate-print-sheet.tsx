@@ -49,7 +49,7 @@ export default function CertificatePrintSheet({ data, preview = false }: { data:
                         className="h-24 w-24 shrink-0 rounded-full object-cover"
                     />
                     <div className="min-w-0 flex-1">
-                        <h2 className="text-4xl font-extrabold leading-none text-[#15664f]">BCAS Clinic</h2>
+                        <h2 className="text-4xl font-extrabold leading-none text-[#15664f]">BCAS Care</h2>
                         <p className="mt-1 text-sm font-semibold uppercase tracking-wide text-[#10523f]">
                             Batangas College of Arts and Sciences Inc.
                         </p>

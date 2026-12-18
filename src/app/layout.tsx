@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "BCAS CLINIC",
+  title: "BCAS CARE",
   description: "medical",
 };
 

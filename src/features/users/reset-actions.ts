@@ -40,10 +40,10 @@ export async function resetUserPassword(formData: FormData) {
   try {
     await sendMail(
       email,
-      "BCAS Clinic – Password reset OTP",
+      "BCAS Care – Password reset OTP",
       `
             <div style="font-family:Arial,sans-serif;max-width:480px">
-                <h2 style="color:#15664f">BCAS Clinic</h2>
+                <h2 style="color:#15664f">BCAS Care</h2>
                 <p>An administrator requested a password reset for your account (<b>${email}</b>).</p>
                 <p>Give this code to the administrator <b>only if you agree</b> to the reset:</p>
                 <p style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#15664f">${otp}</p>
