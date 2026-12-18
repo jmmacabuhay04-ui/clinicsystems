@@ -89,10 +89,10 @@ export async function requestDeleteOtp(formData: FormData) {
     try {
         await sendMail(
             target.username,
-            "BCAS Care – Account deletion OTP",
+            "BCAS Clinic – Account deletion OTP",
             `
             <div style="font-family:Arial,sans-serif;max-width:480px">
-                <h2 style="color:#15664f">BCAS Care</h2>
+                <h2 style="color:#15664f">BCAS Clinic</h2>
                 <p>An administrator (<b>${actor.username}</b>) has requested to permanently delete your account <b>${target.username}</b>.</p>
                 <p>If you agree, give this code to the administrator to confirm the deletion:</p>
                 <p style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#b91c1c">${otp}</p>

@@ -12,10 +12,10 @@ export async function sendOtpEmail(to: string, code: string) {
 
     await sendMail(
         to,
-        `Your BCAS Care password reset code: ${code}`,
+        `Your BCAS Clinic password reset code: ${code}`,
         `
       <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto">
-        <h2 style="color:#15664f">BCAS Care System</h2>
+        <h2 style="color:#15664f">BCAS Clinic System</h2>
         <p>Use this code to reset your password:</p>
         <p style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#15664f">${code}</p>
         <p>This code expires in 10 minutes and can only be used once.</p>

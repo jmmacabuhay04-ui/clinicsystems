@@ -184,7 +184,7 @@ export default function PortalNav({ basePath, roleLabel, fullName, initials, ava
                                 className="h-9 w-9 shrink-0 rounded-full bg-white object-contain ring-2 ring-white/30"
                             />
                             <span className="hidden min-w-0 leading-tight sm:block">
-                                <span className="block text-sm font-semibold uppercase tracking-wider">BCAS Care</span>
+                                <span className="block text-sm font-semibold uppercase tracking-wider">BCAS Clinic</span>
                                 <span className="block text-sm text-white/70">{roleLabel} Portal</span>
                             </span>
                         </Link>

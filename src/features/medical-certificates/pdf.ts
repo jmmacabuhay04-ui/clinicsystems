@@ -188,7 +188,7 @@ export function buildCertificatePdf(data: ClinicCertificateData, opts: { logo: P
     const logoY = PAGE_H - 30 - LOGO;
     ops.push(`q\n${roundRectPath(M, logoY, LOGO, LOGO, LOGO / 2)}\nW n\n${LOGO} 0 0 ${LOGO} ${M} ${logoY} cm\n/Im1 Do\nQ`);
     const TX = M + LOGO + 15;
-    ops.push(drawText("BCAS Care", TX, 744, 27, true, GREEN));
+    ops.push(drawText("BCAS Clinic", TX, 744, 27, true, GREEN));
     ops.push(drawText("BATANGAS COLLEGE OF ARTS AND SCIENCES INC.", TX, 728, 9.5, true, DARK_GREEN));
 
     const right = (text: string, y: number, bold: boolean, color: Rgb, size: number) =>

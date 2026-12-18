@@ -48,10 +48,10 @@ export async function startTwoFactor(user: { user_id: number; username: string; 
         console.log(`\n=== 2FA CODE for ${user.username}: ${code} ===\n`);
     } else await sendMail(
         user.username,
-        "BCAS Care – Your sign-in code",
+        "BCAS Clinic – Your sign-in code",
         `
         <div style="font-family:Arial,sans-serif;max-width:480px">
-            <h2 style="color:#15664f">BCAS Care</h2>
+            <h2 style="color:#15664f">BCAS Clinic</h2>
             <p>Use this code to finish signing in to <b>${user.username}</b>:</p>
             <p style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#15664f">${code}</p>
             <p style="color:#666;font-size:12px">This code expires in ${TWO_FACTOR_MINUTES} minutes. If you did not try to sign in, change your password right away.</p>

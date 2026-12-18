@@ -1,5 +1,5 @@
 -- ============================================================
--- BCAS Care System - Security Upgrade
+-- BCAS Clinic System - Security Upgrade
 -- Patakbuhin:
 --   npx prisma db execute --file prisma/sql/security-upgrade.sql --schema prisma/schema.prisma
 -- Safe ito: puro CREATE IF NOT EXISTS at ADD COLUMN IF NOT EXISTS.
