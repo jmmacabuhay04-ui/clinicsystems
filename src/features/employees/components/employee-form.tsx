@@ -117,7 +117,7 @@ export default function EmployeeForm({ mode, employee, cancelHref, returnTo, ava
     const action = mode === "create" ? createEmployee : updateEmployee;
     const [state, formAction, pending] = useActionState(action, initialState);
     // Na-type na portal password (para sa checklist sa ilalim)
-    const [newPassword, setNewPassword] = useState("");
+    const [, setNewPassword] = useState("");
 
     const { employeeId, ...rest } = employee;
     // Maluwag na type para gumana kahit anong laman ng EmployeeState mo

@@ -17,7 +17,7 @@ const card = "rounded-xl border-2 border-[#cfe5d9] bg-white shadow-md shadow-[#1
 
 type Field = { label: string; value: string };
 
-function InfoCard({ icon, title, fields }: { icon: React.ReactNode; title: string; fields: Field[] }) {
+function InfoCard({ title, fields }: { icon: React.ReactNode; title: string; fields: Field[] }) {
     return (
         <section className={`${card} min-w-0 overflow-hidden`}>
             <div className="flex items-center gap-3 p-5 pb-4">

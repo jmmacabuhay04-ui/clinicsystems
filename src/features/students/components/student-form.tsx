@@ -118,7 +118,7 @@ export default function StudentForm({ mode, student, cancelHref, returnTo, avata
     const action = mode === "create" ? createStudent : updateStudent;
     const [state, formAction, pending] = useActionState(action, initialState);
     // Na-type na portal password (para sa checklist sa ilalim)
-    const [newPassword, setNewPassword] = useState("");
+    const [, setNewPassword] = useState("");
 
     const { studentId, ...rest } = student;
     const v: Record<string, string> = { ...rest, ...(state.values ?? {}) };
