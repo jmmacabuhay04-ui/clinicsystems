@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { CalendarDays, FileText } from "lucide-react";
+import { CalendarDays, FileSpreadsheet, FileText } from "lucide-react";
 import RowActionMenu from "@/components/shared/row-action-menu";
 import { getSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
@@ -54,9 +54,20 @@ export default async function IssuedCertificatesPage() {
 
     return (
         <main className="min-w-0 space-y-6 p-4 pb-8 md:p-8">
-            <div className="min-w-0">
-                <h1 className="text-2xl font-bold text-[#10523f] md:text-3xl">Issued Medical Certificates</h1>
-                <p className="text-sm text-gray-600">Clinic certificates you have issued, for students and employees.</p>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="min-w-0">
+                    <h1 className="text-2xl font-bold text-[#10523f] md:text-3xl">Issued Medical Certificates</h1>
+                    <p className="text-sm text-gray-600">Clinic certificates you have issued, for students and employees.</p>
+                </div>
+                {rows.length > 0 && (
+                    <a
+                        href="/api/issued-certificates/export"
+                        className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-[#15664f] bg-white px-4 text-sm font-semibold text-[#15664f] shadow-sm transition-colors hover:bg-[#f6faf8]"
+                    >
+                        <FileSpreadsheet className="h-4 w-4" />
+                        Download Excel
+                    </a>
+                )}
             </div>
 
             <section className={`${card} overflow-hidden`}>

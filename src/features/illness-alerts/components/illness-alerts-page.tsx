@@ -6,7 +6,7 @@ import { getSession } from "@/lib/auth/session";
 import { canViewDental, canViewHealthRecords, isAcademicHead } from "@/lib/permissions";
 import { academicGradeRegex } from "@/lib/academic-scope";
 import DateRangePicker from "./date-range-picker";
-import DownloadReportButton from "./download-report-button";
+import DownloadReportButton, { type ExportRow } from "./download-report-button";
 import PrintHeader from "@/components/layout/print-header";
 import ListPagination from "@/components/shared/list-pagination";
 import FitTrendChart from "./fit-trend-chart";
@@ -515,6 +515,18 @@ export default async function IllnessAlertsPage({ searchParams }: Props) {
     const logPageHref = (n: number) =>
         `${rangeHref}${dayFilter ? `&day=${dayFilter}` : ""}${seriesFilter ? `&series=${seriesFilter}` : ""}&page=${n}#case-log`;
     const caseLabel = (c: Case) => (c.source === "dental" ? c.complaint : normalizeComplaint(c.complaint));
+    // Mga row para sa Excel: kasunod ng Case Log na nakikita sa page (araw/serye/Student-Employee)
+    const exportRows: ExportRow[] = logCases.map((c) => ({
+        date: keyOf(new Date(c.date)),
+        source: c.source,
+        patient_type: c.patient_type,
+        id_number: c.id_number ?? "",
+        name: [c.last_name, c.first_name].filter(Boolean).join(", "),
+        complaint: caseLabel(c),
+        staff: c.staff ?? "",
+        status: c.status ?? "",
+        reference: displayId(c),
+    }));
 
     // Group by normalized complaint. Bukod sa bilang ng cases, itinatala rin ang
     // mga natatanging estudyante para hindi lumampas sa 100% ang "of students".
@@ -815,6 +827,7 @@ export default async function IllnessAlertsPage({ searchParams }: Props) {
                         <DateRangePicker from={rangeStart} to={rangeEnd} today={todayKey} label={periodLabel} activePreset={activePreset} />
                         <DownloadReportButton
                             fileName={`Illness Alert Report - ${periodLabel}`}
+                            rows={exportRows}
                             // Ayon sa role: walang Dental Reports ang Doctor (hindi niya nakikita ang dental records)
                             // Dentist: Dental Reports lang. Doctor: walang Dental Reports.
                             series={[
