@@ -313,7 +313,6 @@ export default function ReferralForm({ slipType, students, today, timeNow }: Pro
                     </button>
                 </div>
 
-                {!match && <p className="text-sm text-gray-600">Select a student from the list to enable issuing.</p>}
             </form>
         </>
     );
