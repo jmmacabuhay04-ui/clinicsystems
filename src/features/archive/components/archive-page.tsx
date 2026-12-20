@@ -353,7 +353,6 @@ type Item = {
 
 function ArchiveSection({
     title,
-    icon: Icon,
     empty,
     columns,
     items,
@@ -1165,7 +1164,7 @@ export default async function ArchiveRecordsPage({ searchParams }: Props) {
                             title="Delete staff record"
                             confirmLabel="Delete permanently"
                             danger
-                            message={`Permanently delete ${st.full_name} from clinic staff? This cannot be undone.`}
+                            message={`Permanently delete ${st.full_name} from bcas care staff? This cannot be undone.`}
                             className={DELETE_CLASS}
                         >
                             <Trash2 className="h-3.5 w-3.5" />
