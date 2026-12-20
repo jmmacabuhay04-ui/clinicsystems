@@ -297,7 +297,7 @@ export default function AdminSidebar({ username, displayName: savedName, role, a
                                 className="block h-24 w-24 rounded-full bg-white object-cover [clip-path:circle(49%)]"
                             />
                         </span>
-                        <span className="text-2xl font-bold tracking-tight text-white">School Care</span>
+                        <span className="text-2xl font-bold tracking-tight text-white">BCAS Care</span>
                     </Link>
 
                     {/* Phone: isara ang drawer */}
