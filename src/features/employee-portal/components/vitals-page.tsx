@@ -90,7 +90,7 @@ export default async function EmployeeVitalsPage() {
                         <div className="flex flex-col items-center border-t border-gray-100 p-10 text-center">
                             <HeartPulse className="h-12 w-12 text-[#15664f]/30" />
                             <p className="mt-3 font-semibold text-gray-800">No vital signs recorded yet</p>
-                            <p className="mt-1 text-sm text-gray-600">They will appear here once taken during a clinic visit.</p>
+                            <p className="mt-1 text-sm text-gray-600">They will appear here once taken during a bcas care visit.</p>
                         </div>
                     ) : (
                         <>

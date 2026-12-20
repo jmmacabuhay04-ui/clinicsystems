@@ -264,7 +264,7 @@ export default function StudentForm({ mode, student, cancelHref, returnTo, avata
                 <SectionHeader
                     icon={<Phone className="h-5 w-5" />}
                     title="Contact Information"
-                    description="Used by the clinic to reach the student."
+                    description="Used by the bcas care to reach the student."
                 />
                 <div className="grid gap-4 p-5 sm:grid-cols-2 md:p-6">
                     <Field label="Contact Number">

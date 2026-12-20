@@ -23,7 +23,7 @@ export default async function EmployeeCertificatesPage() {
             <main className="mx-auto max-w-5xl space-y-6 p-4 pb-10 md:p-6">
                 <div>
                     <h1 className="text-2xl font-bold text-[#10523f] md:text-3xl">Medical Certificates</h1>
-                    <p className="text-sm text-gray-600">Medical certificates uploaded for you by the clinic.</p>
+                    <p className="text-sm text-gray-600">Medical certificates uploaded for you by the bcas care.</p>
                 </div>
 
                 <section className="space-y-4">

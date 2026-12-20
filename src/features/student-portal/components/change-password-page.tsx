@@ -53,7 +53,7 @@ export default async function StudentChangePasswordPage({
                                 You need to change your password before continuing.
                             </p>
                             <p className="mt-1 text-sm text-amber-800">
-                                Your current password was created by clinic staff, so they know it.
+                                Your current password was created by bcas care staff, so they know it.
                                 Choose your own so that only you do.
                             </p>
                         </div>
@@ -99,7 +99,7 @@ export default async function StudentChangePasswordPage({
                 </form>
 
                 <p className="text-sm text-gray-600">
-                    If you forget your password, visit the clinic and present your ID. It cannot
+                    If you forget your password, visit the bcas care and present your ID. It cannot
                     be emailed to you because the system does not store email addresses.
                 </p>
             </div>

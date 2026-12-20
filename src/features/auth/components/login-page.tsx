@@ -113,7 +113,7 @@ function LoadingScreen() {
                     />
                 </div>
 
-                <p className="mt-8 text-sm font-semibold uppercase tracking-[0.2em] text-gray-600">BCAS Care</p>
+                <p className="mt-8 text-sm font-semibold uppercase tracking-[0.2em] text-gray-600">BCAS CARE</p>
             </div>
         </div>
     );
@@ -188,7 +188,7 @@ export default function LoginPage() {
                     </div>
 
                     <h2 className="mt-5 whitespace-nowrap text-[2.6rem] font-bold leading-none tracking-tight text-[#15664f] sm:text-6xl lg:text-[3.9rem] xl:text-7xl">
-                        Bcas Care
+                        BCAS CARE
                     </h2>
                     <p className="mt-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.15em] text-gray-600 sm:text-base">
                         Healthy Minds
@@ -199,7 +199,7 @@ export default function LoginPage() {
                     {/* Desktop/tablet lang: mensahe at mga icon */}
                     <span className="mt-6 hidden h-0.5 w-14 rounded-full bg-amber-400 sm:block" />
                     <p className="mt-6 hidden max-w-sm text-base leading-relaxed text-gray-600 sm:block">
-                        The BCAS Care is here to support your health and well-being.
+                        The BCAS CARE is here to support your health and well-being.
                     </p>
                     <ul className="mt-8 hidden grid-cols-3 gap-4 sm:grid">
                         {FEATURES.map(({ icon: Icon, label }) => (
@@ -223,7 +223,7 @@ export default function LoginPage() {
                         <p className="text-sm font-semibold uppercase tracking-[0.2em] text-gray-600">Welcome back</p>
                         <h1 className="mt-2 text-4xl font-bold tracking-tight text-[#10523f] sm:text-5xl">Log In</h1>
                         <p className="mt-3 max-w-xs text-sm leading-relaxed text-gray-600">
-                            Access your account to continue to the BCAS Care System.
+                            Access your account to continue to the BCAS CARE System.
                         </p>
 
                         <form
@@ -319,7 +319,7 @@ export default function LoginPage() {
 
                         {/* Copyright sa loob ng form */}
                         <p className="mt-6 text-center text-sm leading-relaxed text-gray-600">
-                            © {year} Batangas College of Arts and Sciences · BCAS Care. All rights reserved.
+                            © {year} Batangas College of Arts and Sciences · BCAS CARE. All rights reserved.
                         </p>
                     </div>
                 </section>

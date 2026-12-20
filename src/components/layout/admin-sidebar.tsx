@@ -250,7 +250,7 @@ export default function AdminSidebar({ username, displayName: savedName, role, a
                 >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src="/bcas.jpg" alt="BCAS" className="h-9 w-9 rounded-full bg-white object-cover [clip-path:circle(49%)]" />
-                    <span className="text-sm font-semibold uppercase tracking-wider">BCAS Care</span>
+                    <span className="text-sm font-semibold uppercase tracking-wider">BCAS CARE</span>
                 </Link>
                 <button
                     type="button"
@@ -297,7 +297,7 @@ export default function AdminSidebar({ username, displayName: savedName, role, a
                                 className="block h-24 w-24 rounded-full bg-white object-cover [clip-path:circle(49%)]"
                             />
                         </span>
-                        <span className="text-2xl font-bold tracking-tight text-white">BCAS Care</span>
+                        <span className="text-2xl font-bold tracking-tight text-white">BCAS CARE</span>
                     </Link>
 
                     {/* Phone: isara ang drawer */}

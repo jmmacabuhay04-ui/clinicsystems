@@ -265,7 +265,7 @@ export default function EmployeeForm({ mode, employee, cancelHref, returnTo, ava
                 <SectionHeader
                     icon={<Phone className="h-5 w-5" />}
                     title="Contact Information"
-                    description="Used by the clinic to reach the employee."
+                    description="Used by the bcas care to reach the employee."
                 />
                 <div className="grid gap-4 p-5 sm:grid-cols-2 md:p-6">
                     <Field label="Contact Number">

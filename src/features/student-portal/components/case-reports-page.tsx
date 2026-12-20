@@ -76,7 +76,7 @@ export default async function StudentCaseReportsPage() {
                     <div className="flex items-center gap-3">
                         <div>
                             <h1 className="text-2xl font-bold text-[#10523f] md:text-3xl">Case Reports</h1>
-                            <p className="text-sm text-gray-600">Health cases recorded for you by the clinic.</p>
+                            <p className="text-sm text-gray-600">Health cases recorded for you by the bcas care.</p>
                         </div>
                     </div>
                     <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-[#15664f] ring-2 ring-[#cfe5d9]">
@@ -88,7 +88,7 @@ export default async function StudentCaseReportsPage() {
                     <div className="flex flex-col items-center rounded-xl border-2 border-dashed border-[#cfe5d9] bg-white p-12 text-center">
                         <FileText className="h-12 w-12 text-[#15664f]/30" />
                         <p className="mt-3 font-semibold text-gray-800">No case reports yet</p>
-                        <p className="mt-1 text-sm text-gray-600">Health cases recorded by the clinic will appear here.</p>
+                        <p className="mt-1 text-sm text-gray-600">Health cases recorded by the bcas care will appear here.</p>
                     </div>
                 )}
 

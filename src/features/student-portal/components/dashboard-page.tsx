@@ -191,7 +191,7 @@ export default async function StudentDashboardPage() {
                         {visits.length === 0 ? (
                             <div className="flex flex-col items-center border-t border-gray-100 p-8 text-center">
                                 <Stethoscope className="h-10 w-10 text-[#15664f]/30" />
-                                <p className="mt-2 text-sm text-gray-600">No clinic visits recorded yet.</p>
+                                <p className="mt-2 text-sm text-gray-600">No bcas care visits recorded yet.</p>
                             </div>
                         ) : (
                             <ul className="divide-y divide-gray-100 border-t border-gray-100">
@@ -257,7 +257,7 @@ export default async function StudentDashboardPage() {
 
                 <p className="flex items-center justify-center gap-1.5 text-center text-sm text-gray-600">
                     <Lock className="h-3.5 w-3.5 shrink-0" />
-                    Your records are private and only visible to you and authorized clinic staff.
+                    Your records are private and only visible to you and authorized bcas care staff.
                 </p>
             </main>
         </div>

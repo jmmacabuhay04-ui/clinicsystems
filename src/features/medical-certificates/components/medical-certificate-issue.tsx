@@ -158,7 +158,7 @@ export default function MedicalCertificateIssue({ studentId, endpoint: baseEndpo
                     }}
                 >
                     <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-                        <h2 className="text-lg font-semibold text-gray-900">Issue clinic certificate</h2>
+                        <h2 className="text-lg font-semibold text-gray-900">Issue bcas care certificate</h2>
                         <p className="mt-1 text-sm text-gray-600">
                             For {studentLabel}. You can preview it first, then Save or Cancel.
                         </p>
@@ -213,7 +213,7 @@ export default function MedicalCertificateIssue({ studentId, endpoint: baseEndpo
                                 </button>
                                 <ConfirmButton
                                     title="Preview this certificate?"
-                                    message={`Preview the clinic medical certificate for ${studentLabel}? It is not saved until you press Save.`}
+                                    message={`Preview the bcas care medical certificate for ${studentLabel}? It is not saved until you press Save.`}
                                     confirmLabel="Preview"
                                     disabled={saving || !purpose.trim() || !specialty.trim()}
                                     className="h-10 rounded-lg bg-[#15664f] px-5 text-sm font-semibold text-white hover:bg-[#0f5140] disabled:opacity-60"

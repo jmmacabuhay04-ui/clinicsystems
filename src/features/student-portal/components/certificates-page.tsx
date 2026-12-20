@@ -24,7 +24,7 @@ export default async function StudentCertificatesPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h1 className="text-2xl font-bold text-[#10523f] md:text-3xl">Medical Certificates</h1>
-                        <p className="text-sm text-gray-600">Medical certificates uploaded for you by the clinic.</p>
+                        <p className="text-sm text-gray-600">Medical certificates uploaded for you by the bcas care.</p>
                     </div>
                     <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-[#15664f] ring-2 ring-[#cfe5d9]">
                         {certificates.length} certificate{certificates.length === 1 ? "" : "s"}

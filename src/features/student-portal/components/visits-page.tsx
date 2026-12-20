@@ -39,7 +39,7 @@ export default async function StudentVisitsPage() {
                     <div className="flex items-center gap-3">
                         <div>
                             <h1 className="text-2xl font-bold text-[#10523f] md:text-3xl">My Visits</h1>
-                            <p className="text-sm text-gray-600">Your clinic visits and the care you received.</p>
+                            <p className="text-sm text-gray-600">Your bcas care visits and the care you received.</p>
                         </div>
                     </div>
                     <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-[#15664f] ring-2 ring-[#cfe5d9]">
@@ -50,8 +50,8 @@ export default async function StudentVisitsPage() {
                 {visits.length === 0 && (
                     <div className="flex flex-col items-center rounded-xl border-2 border-dashed border-[#cfe5d9] bg-white p-12 text-center">
                         <Stethoscope className="h-12 w-12 text-[#15664f]/30" />
-                        <p className="mt-3 font-semibold text-gray-800">No clinic visits yet</p>
-                        <p className="mt-1 text-sm text-gray-600">Your visits will appear here after you are seen at the clinic.</p>
+                        <p className="mt-3 font-semibold text-gray-800">No bcas care visits yet</p>
+                        <p className="mt-1 text-sm text-gray-600">Your visits will appear here after you are seen at the bcas care.</p>
                     </div>
                 )}
 

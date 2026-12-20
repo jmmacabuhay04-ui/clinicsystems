@@ -82,7 +82,7 @@ export default async function StudentProfilePage({ searchParams }: Props) {
                 <div className="flex items-center gap-3">
                     <div>
                         <h1 className="text-2xl font-bold text-[#10523f] md:text-3xl">My Profile</h1>
-                        <p className="text-sm text-gray-600">Your personal details on file at the clinic.</p>
+                        <p className="text-sm text-gray-600">Your personal details on file at the bcas care.</p>
                     </div>
                 </div>
 
@@ -105,7 +105,7 @@ export default async function StudentProfilePage({ searchParams }: Props) {
                 </div>
 
                 <p className="text-center text-sm text-gray-600">
-                    See something wrong? Ask the clinic nurse to update your details.
+                    See something wrong? Ask the bcas care nurse to update your details.
                 </p>
 
                 {/* Password change request */}
@@ -131,13 +131,13 @@ export default async function StudentProfilePage({ searchParams }: Props) {
                     <div className="mt-6 border-t border-gray-100 pt-5">
                         <p className="text-sm font-semibold text-gray-900">Forgot your password?</p>
                         <p className="text-sm text-gray-600">
-                            Send a request to the clinic nurse, then visit the clinic with your ID.
+                            Send a request to the bcas care nurse, then visit the bcas care with your ID.
                         </p>
                     </div>
 
                     {requested === "1" && (
                         <div className="mt-4">
-                            <FlashMessage clearParam="requested">Request sent to the clinic nurse.</FlashMessage>
+                            <FlashMessage clearParam="requested">Request sent to the bcas care nurse.</FlashMessage>
                         </div>
                     )}
 
@@ -147,7 +147,7 @@ export default async function StudentProfilePage({ searchParams }: Props) {
                             <p>
                                 You requested a password change on{" "}
                                 <span className="font-semibold">{formatDate(pending.created_at)}</span>. Please visit the
-                                clinic nurse to receive your new password.
+                                bcas care nurse to receive your new password.
                             </p>
                         </div>
                     ) : (
@@ -164,7 +164,7 @@ export default async function StudentProfilePage({ searchParams }: Props) {
                             </label>
                             <ConfirmSubmit
                                 title="Request password change?"
-                                message="The clinic nurse will be notified. Visit the clinic to receive your new password."
+                                message="The bcas care nurse will be notified. Visit the bcas care to receive your new password."
                                 confirmLabel="Send request"
                                 className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border-2 border-[#15664f] bg-white px-5 text-sm font-semibold text-[#15664f] hover:bg-[#eef6f2] sm:w-auto"
                             >
