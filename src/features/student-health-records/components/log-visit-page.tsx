@@ -74,8 +74,8 @@ export default async function LogVisitPage({ type, person }: Props) {
 
             <div className="flex items-center gap-3">
                 <div className="min-w-0">
-                    <h1 className="text-2xl font-bold text-[#10523f] md:text-3xl">Log Clinic Visit</h1>
-                    <p className="text-sm text-gray-600">Record a new clinic visit for a student or employee.</p>
+                    <h1 className="text-2xl font-bold text-[#10523f] md:text-3xl">Log Care Visit</h1>
+                    <p className="text-sm text-gray-600">Record a new Bcas Care visit for a student or employee.</p>
                 </div>
             </div>
 

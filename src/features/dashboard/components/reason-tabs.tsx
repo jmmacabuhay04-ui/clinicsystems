@@ -10,8 +10,7 @@ type Kind = "all" | "clinic" | "dental" | "reports";
 // Kulay ng bawat dahilan sa donut (magkakaiba; gray = "Others")
 const COLORS = ["#15664f", "#f59e0b", "#3b82f6", "#e11d48", "#9ca3af"];
 
-const TAB_LABEL: Record<Kind, string> = { all: "All", clinic: "Clinic", dental: "Dental", reports: "Case Reports" };
-
+const TAB_LABEL: Record<Kind, string> = { all: "All", clinic: "Care", dental: "Dental", reports: "Case Reports" };
 // All tab: kulay ayon sa uri ng record. Clinic = berde, Case Reports = asul, Dental = dilaw.
 const SOURCE_COLORS: Record<"clinic" | "dental" | "reports", string> = { clinic: "#15664f", reports: "#3b82f6", dental: "#eab308" };
 

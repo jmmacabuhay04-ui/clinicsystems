@@ -1011,7 +1011,7 @@ export default function StudentRecordView({
 
     const activeCerts = certificates?.filter((c) => !c.archived_at) ?? [];
     const allTabs: { key: RecordTab; label: string; count: number }[] = [
-        { key: "history", label: "Clinic Visit", count: clinicVisits.length },
+        { key: "history", label: "Care Visit", count: clinicVisits.length },
         { key: "cases", label: "Case Reports", count: cases.length },
         ...(showDental ? [{ key: "dental" as const, label: "Dental Records", count: dental.length }] : []),
         ...(certificates ? [{ key: "certificate" as const, label: "Medical Certificate", count: activeCerts.length }] : []),

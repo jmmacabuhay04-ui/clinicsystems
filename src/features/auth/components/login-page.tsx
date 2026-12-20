@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { startTransition, useActionState, useEffect } from "react";
+import { startTransition, useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, HeartHandshake, LockKeyhole, ShieldCheck, UserRound, UsersRound } from "lucide-react";
 import { login } from "@/features/auth/login-actions";
@@ -124,6 +124,11 @@ export default function LoginPage() {
     const [state, formAction, pending] = useActionState(login, undefined);
     // Tama ang login: loading screen, saka lipat sa dashboard. Mali: walang loading, error lang sa form.
     const success = !!state?.to;
+
+    // Gray na hint na "@gmail.com" habang nagta-type. Hindi ito bahagi ng value hangga't hindi umaalis sa field.
+    const [typed, setTyped] = useState("");
+    const [focused, setFocused] = useState(false);
+    const showHint = focused && /^[A-Za-z][A-Za-z0-9._]*$/.test(typed.trim());
 
     useEffect(() => {
         if (!state?.to) return;
@@ -257,12 +262,36 @@ export default function LoginPage() {
                                     id="email"
                                     name="email"
                                     type="text"
+                                    inputMode="email"
                                     placeholder="Email or ID number"
                                     autoComplete="off"
+                                    autoCapitalize="none"
+                                    autoCorrect="off"
+                                    spellCheck={false}
+                                    // Username lang (walang "@", space, o gitling, at nagsisimula sa letra): idadagdag ang @gmail.com pag-alis ng focus.
+                                    // ID number ng estudyante/empleyado (may numero sa unahan o may gitling) ay hindi ginagalaw.
+                                    onInput={(e) => setTyped(e.currentTarget.value)}
+                                    onFocus={() => setFocused(true)}
+                                    onBlur={(e) => {
+                                        setFocused(false);
+                                        const el = e.currentTarget;
+                                        const v = el.value.trim();
+                                        if (/^[A-Za-z][A-Za-z0-9._]*$/.test(v)) el.value = `${v}@gmail.com`;
+                                        setTyped(el.value);
+                                    }}
                                     required
                                     suppressHydrationWarning
                                     className={inputClass}
                                 />
+                                {showHint && (
+                                    <span
+                                        aria-hidden
+                                        className="pointer-events-none absolute inset-y-0 left-12 right-5 flex items-center text-base md:text-sm"
+                                    >
+                                        <span className="invisible whitespace-pre">{typed.trim()}</span>
+                                        <span className="whitespace-pre text-gray-400">@gmail.com</span>
+                                    </span>
+                                )}
                             </label>
 
                             <label

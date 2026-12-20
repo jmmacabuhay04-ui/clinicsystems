@@ -912,7 +912,7 @@ export default function EmployeeRecordView({
             : archived.filter((a) => a.kind !== "dental");
 
     const allTabs: { key: RecordTab; label: string; count: number }[] = [
-        { key: "history", label: "Clinic Visit", count: clinicVisits.length },
+        { key: "history", label: "Care Visit", count: clinicVisits.length },
         { key: "cases", label: "Case Reports", count: cases.length },
         ...(showDental ? [{ key: "dental" as const, label: "Dental Records", count: dental.length }] : []),
         ...(showCertificates ? [{ key: "certificates" as const, label: "Medical Certificate", count: certificates.filter((c) => !c.archived_at).length }] : []),

@@ -15,7 +15,7 @@ export type DayPoint = { label: string; visits: number; reports: number; dental:
 
 // Green = clinic visits, Asul = health reports, Dilaw = dental reports
 export const TREND_SERIES = [
-    { key: "visits" as const, label: "Clinic Visits", color: "#15664f" },
+    { key: "visits" as const, label: "Care Visits", color: "#15664f" },
     { key: "reports" as const, label: "Health Reports", color: "#2563eb" },
     { key: "dental" as const, label: "Dental Reports", color: "#f2b705" },
 ];
@@ -99,7 +99,7 @@ export function TrendSvg({
     ];
 
     return (
-        <svg viewBox={`0 0 ${W} ${H}`} className={className} role="img" aria-label="Clinic visits, health reports and dental reports per day">
+        <svg viewBox={`0 0 ${W} ${H}`} className={className} role="img" aria-label="Care visits, health reports and dental reports per day">
             {/* Malambot na kulay sa ilalim ng bawat linya (kanya-kanyang kulay) */}
             <defs>
                 {series.map((s) => (

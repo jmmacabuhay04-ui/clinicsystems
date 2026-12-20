@@ -182,7 +182,7 @@ export default async function WalkInResetPage({
                 <div className="min-w-0">
                     <h1 className="text-2xl font-bold text-[#10523f] md:text-3xl">Walk-in Password Reset</h1>
                     <p className="text-sm text-gray-600">
-                        For people who forgot their password and came to the clinic in person. An ID is required, and
+                        For people who forgot their password and came to the bcas care  in person. An ID is required, and
                         every reset is recorded.
                     </p>
                 </div>

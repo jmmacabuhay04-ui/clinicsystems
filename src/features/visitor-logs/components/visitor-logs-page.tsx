@@ -124,7 +124,7 @@ export default async function VisitorRecordingPage({ searchParams }: Props) {
                 <div className="flex items-center gap-3">
                     <div className="min-w-0">
                         <h1 className="text-2xl font-bold text-[#10523f] md:text-3xl">Visitor Recording</h1>
-                        <p className="text-sm text-gray-600">Log clinic visitors and record their time in and time out.</p>
+                        <p className="text-sm text-gray-600">Log care visitors and record their time in and time out.</p>
                     </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

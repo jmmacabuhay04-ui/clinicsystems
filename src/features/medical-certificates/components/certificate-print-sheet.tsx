@@ -37,33 +37,33 @@ export default function CertificatePrintSheet({ data, preview = false }: { data:
                 <path d="M38 8h24v30h30v24H62v30H38V62H8V38h30z" fill="#15664f" />
             </svg>
 
-            <div className="relative z-10 flex flex-1 flex-col px-12 pb-40 pt-10">
-                {/* Header: logo, pangalan ng clinic, contact */}
-                <header className="flex items-center gap-5 border-b-4 border-[#15664f] pb-5">
+            <div className="relative z-10 flex flex-1 flex-col px-6 pb-40 pt-8 sm:px-12 sm:pt-10">
+                {/* Header: logo, pangalan ng clinic, contact (stacked sa maliit na screen, row sa mas malaki) */}
+                <header className="flex flex-col items-start gap-4 border-b-4 border-[#15664f] pb-5 sm:flex-row sm:items-center sm:gap-5">
                     <Image
                         src="/bcas.jpg"
                         alt="BCAS logo"
                         width={96}
                         height={96}
                         loading="eager"
-                        className="h-24 w-24 shrink-0 rounded-full object-cover"
+                        className="h-20 w-20 shrink-0 rounded-full object-cover sm:h-24 sm:w-24"
                     />
                     <div className="min-w-0 flex-1">
-                        <h2 className="text-4xl font-extrabold leading-none text-[#15664f]">BCAS Care</h2>
+                        <h2 className="text-3xl font-extrabold leading-none text-[#15664f] sm:text-4xl">BCAS Care</h2>
                         <p className="mt-1 text-sm font-semibold uppercase tracking-wide text-[#10523f]">
                             Batangas College of Arts and Sciences Inc.
                         </p>
                     </div>
-                    <div className="shrink-0 space-y-1 text-right text-sm text-gray-700">
-                        <p className="flex items-center justify-end gap-2">
+                    <div className="w-full shrink-0 space-y-1 text-left text-sm text-gray-700 sm:w-auto sm:text-right">
+                        <p className="flex items-center justify-start gap-2 sm:justify-end">
                             <MapPin className="h-4 w-4 shrink-0 text-[#15664f]" />
                             Brgy. Bagongpook, 4217
                         </p>
-                        <p className="flex items-center justify-end gap-2">
+                        <p className="flex items-center justify-start gap-2 sm:justify-end">
                             <Phone className="h-4 w-4 shrink-0 text-[#15664f]" />
                             (043) 756 1232
                         </p>
-                        <p className="flex items-center justify-end gap-2 pt-1 font-semibold text-[#15664f]">
+                        <p className="flex items-center justify-start gap-2 pt-1 font-semibold text-[#15664f] sm:justify-end">
                             <CalendarDays className="h-4 w-4 shrink-0" />
                             DATE: {data.issued}
                         </p>
@@ -71,8 +71,8 @@ export default function CertificatePrintSheet({ data, preview = false }: { data:
                 </header>
 
                 {/* Banner */}
-                <div className="mx-auto mt-8 w-4/5 rounded-full bg-[#15664f] py-3 text-center">
-                    <h1 className="text-2xl font-bold tracking-[0.2em] text-white">MEDICAL CERTIFICATE</h1>
+                <div className="mx-auto mt-8 w-full rounded-full bg-[#15664f] px-4 py-3 text-center sm:w-4/5">
+                    <h1 className="text-lg font-bold tracking-[0.1em] text-white sm:text-2xl sm:tracking-[0.2em]">MEDICAL CERTIFICATE</h1>
                 </div>
 
                 {/* Katawan */}

@@ -267,7 +267,7 @@ function TodayList({ items, viewAllHref }: { items: TodayItem[]; viewAllHref: st
                                             : "bg-[#e3f1e9] text-[#15664f]"
                                         }`}
                                 >
-                                    {item.kind === "dental" ? "Dental" : item.kind === "case" ? "Case" : "Clinic"}
+                                    {item.kind === "dental" ? "Dental" : item.kind === "case" ? "Case" : "Care"}
                                 </span>
                             </ConfirmLink>
                         </li>
@@ -341,7 +341,7 @@ function VisitsOverviewChart({
     range: ChartRange;
 }) {
     const series = [
-        { key: "clinic" as const, label: "Clinic Visits", color: CLINIC_COLOR, show: showClinic },
+        { key: "clinic" as const, label: "Care Visits", color: CLINIC_COLOR, show: showClinic },
         { key: "dental" as const, label: "Dental Visits", color: DENTAL_COLOR, show: showDental },
         { key: "reports" as const, label: "Case Reports", color: REPORT_COLOR, show: showReports },
     ].filter((s) => s.show);
@@ -372,7 +372,7 @@ function VisitsOverviewChart({
     return (
         <CardShell
             id="clinic-overview"
-            title="Clinic Visits Overview"
+            title="Care Visits Overview"
             className="scroll-mt-6"
             action={
                 // This Week lang (walang pagpili ng buwan)
@@ -578,7 +578,7 @@ function RecentActivity({
     compact?: boolean;
 }) {
     const meta = {
-        clinic: { icon: Stethoscope, tile: "bg-green-100 text-green-700", label: "New Clinic Visit" },
+        clinic: { icon: Stethoscope, tile: "bg-green-100 text-green-700", label: "New Care Visit" },
         dental: { icon: ToothIcon, tile: "bg-yellow-100 text-yellow-700", label: "New Dental Visit" },
         report: { icon: ClipboardList, tile: "bg-blue-100 text-blue-700", label: "New Case Report" },
     } as const;
@@ -1351,7 +1351,7 @@ export default async function DashboardPage({
                 ? []
                 : [
                     {
-                        label: "Clinic Visits Today",
+                        label: "Care Visits Today",
                         value: data.visitsToday,
                         icon: Stethoscope,
                         tone: "clinic" as const,
@@ -1436,7 +1436,7 @@ export default async function DashboardPage({
             ? []
             : [
                 {
-                    label: "Log Clinic Visit",
+                    label: "Log Care Visit",
                     description: "Record a new visit",
                     href: "/dashboard/student-health-records/new",
                     icon: Stethoscope,

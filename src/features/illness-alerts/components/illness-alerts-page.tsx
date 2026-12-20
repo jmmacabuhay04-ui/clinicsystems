@@ -465,7 +465,7 @@ export default async function IllnessAlertsPage({ searchParams }: Props) {
     // Pagka-click sa tuldok ng graph: ?day=YYYY-MM-DD&series=visits|reports|dental
     // (Case Log ng araw na iyon lang, at ng seryeng iyon lang)
     const SERIES_SOURCE: Record<string, Case["source"]> = { visits: "visit", reports: "report", dental: "dental" };
-    const SERIES_LABEL: Record<string, string> = { visits: "Clinic Visits", reports: "Health Reports", dental: "Dental Reports" };
+    const SERIES_LABEL: Record<string, string> = { visits: "Care Visits", reports: "Health Reports", dental: "Dental Reports" };
     // Kulay ng tag = kulay ng linya sa graph (green / asul / dilaw)
     const SERIES_CHIP: Record<string, string> = {
         visits: "bg-[#15664f] text-white",
@@ -766,7 +766,7 @@ export default async function IllnessAlertsPage({ searchParams }: Props) {
         {
             label: `Total Cases This ${unit}`,
             value: String(totalCases),
-            hint: `${visitTotal} clinic visit${visitTotal === 1 ? "" : "s"} · ${reportTotal} case report${reportTotal === 1 ? "" : "s"}`,
+            hint: `${visitTotal} care visit${visitTotal === 1 ? "" : "s"} · ${reportTotal} case report${reportTotal === 1 ? "" : "s"}`,
             icon: Users,
             box: "bg-[#15664f]",
             tint: "bg-[#15664f]/10 text-[#15664f]",
@@ -927,7 +927,7 @@ export default async function IllnessAlertsPage({ searchParams }: Props) {
                     <div className="flex gap-3">
                         {(
                             [
-                                { key: "visits", title: "Clinic Visits", head: "Illness", list: whoCases.filter((c) => c.source === "visit") },
+                                { key: "visits", title: "Care Visits", head: "Illness", list: whoCases.filter((c) => c.source === "visit") },
                                 { key: "reports", title: "Health Reports", head: "Illness", list: whoCases.filter((c) => c.source === "report") },
                                 { key: "dental", title: "Dental Reports", head: "Procedure", list: whoDental },
                             ] as const
@@ -997,7 +997,7 @@ export default async function IllnessAlertsPage({ searchParams }: Props) {
                         <tbody>
                             {(
                                 [
-                                    { key: "visits", label: "Clinic Visits", source: "visit" },
+                                    { key: "visits", label: "Care Visits", source: "visit" },
                                     { key: "reports", label: "Health Reports", source: "report" },
                                     { key: "dental", label: "Dental Reports", source: "dental" },
                                     { key: "all", label: "Total", source: null },
@@ -1344,7 +1344,7 @@ export default async function IllnessAlertsPage({ searchParams }: Props) {
                                                 >
                                                     {displayId(c)}
                                                 </Link>
-                                                <span className="rounded-full bg-[#e3f1ea] px-2 py-0.5 text-sm font-medium text-[#15664f]">Clinic Visit</span>
+                                                <span className="rounded-full bg-[#e3f1ea] px-2 py-0.5 text-sm font-medium text-[#15664f]">Care Visit</span>
                                             </span>
                                         ) : (
                                             <span className="flex min-w-0 items-center gap-2">

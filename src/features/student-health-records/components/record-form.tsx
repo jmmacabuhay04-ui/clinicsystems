@@ -346,7 +346,7 @@ export default function RecordForm({
                             Cancel
                         </Link>
                         <ConfirmSubmit
-                            title="Save this clinic visit?"
+                            title="Save this Care visit?"
                             message={`Please make sure the ${isStudent ? "student" : "employee"}, reason for visit, and vital signs are correct. A Health Case Report with the selected status will also be created for this visit.`}
                             confirmLabel="Save Visit"
                             disabled={pending}

@@ -24,7 +24,7 @@ const RECORD_KEYS = ["visits", "reports", "dental"];
 
 // Mapping ng checkbox key papunta sa source ng row
 const KEY_TO_SOURCE: Record<string, ExportRow["source"]> = { visits: "visit", reports: "report", dental: "dental" };
-const SOURCE_LABEL: Record<ExportRow["source"], string> = { visit: "Clinic Visit", report: "Health Report", dental: "Dental Report" };
+const SOURCE_LABEL: Record<ExportRow["source"], string> = { visit: "Care Visit", report: "Health Report", dental: "Dental Report" };
 
 // CSV cell: may quotes kung kailangan, at may proteksyon laban sa formula injection
 function csvCell(value: string) {

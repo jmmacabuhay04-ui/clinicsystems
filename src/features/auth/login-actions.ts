@@ -71,6 +71,23 @@ type EmployeeRow = {
     must_change_password: boolean;
 };
 
+// Tanggap ang email kung:
+// - maliit ang domain (gmail.com) at alinman sa: lahat maliit, o bawat bahagi sa pagitan ng tuldok ay malaki lang ang unang letra
+//   (hal. "Fifi.Deleon1102@gmail.com", "Jmmacabuhay@gmail.com")
+// - malaki ang domain (GMAIL.COM) at lahat malaki ang local part (hal. "JMMACABUHAY04@GMAIL.COM")
+// Error ang iba (hal. "JMMACABUHAY04@gmail.com", "jmmacabuhay04@GMAIL.COM").
+function isAllowedEmailCase(id: string) {
+    const at = id.lastIndexOf("@");
+    const local = id.slice(0, at);
+    const domain = id.slice(at + 1);
+    const allLower = (x: string) => x === x.toLowerCase();
+    const allUpper = (x: string) => x === x.toUpperCase();
+    const titleParts = local.split(".").every((part) => part.slice(1) === part.slice(1).toLowerCase());
+    if (allLower(domain)) return allLower(local) || titleParts;
+    if (allUpper(domain)) return allUpper(local);
+    return false;
+}
+
 export async function login(_prev: LoginState, formData: FormData): Promise<LoginState> {
     const identifier = String(formData.get("email") ?? "").trim();
     const password = String(formData.get("password") ?? "");
@@ -85,6 +102,15 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     if (guard.blocked) {
         await log(identifier, "blocked", device);
         return { error: guard.message };
+    }
+
+    // Email: dapat lahat malaki o lahat maliit ang letra. Halo = mali, at binibilang bilang failed attempt.
+    if (identifier.includes("@") && !isAllowedEmailCase(identifier)) {
+        const left = await recordLoginFailure(identifier, ip);
+        await log(identifier, "failed", device);
+        return {
+            error: `Do not mix uppercase and lowercase letters in your email. Please try again. ${left} attempts left before this account is locked.`,
+        };
     }
 
     let staff: Awaited<ReturnType<typeof prisma.user.findUnique>> = null;
@@ -199,4 +225,4 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
 export async function logout() {
     await deleteSession();
     redirect("/login");
-}   
+}

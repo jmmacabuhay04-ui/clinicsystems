@@ -29,8 +29,7 @@ type Row = {
 const BASE = "/dashboard/clinic-visits";
 const PAGE_SIZE = 20;
 const TYPE_LABELS: Record<string, string> = { student: "Students", employee: "Employees" };
-const KIND_LABELS: Record<string, string> = { clinic: "Clinic", dental: "Dental", case: "Case" };
-
+const KIND_LABELS: Record<string, string> = { clinic: "Care", dental: "Dental", case: "Case" };
 // Student = green, Employee = dilaw
 function TypeBadge({ type }: { type: "student" | "employee" }) {
     return (
