@@ -57,8 +57,6 @@ const notices: Record<string, { tone: "green" | "red"; text: string }> = {
     noactor: { tone: "red", text: "Could not identify your account. Please log in again." },
 };
 
-const card = "rounded-xl border-2 border-[#cfe5d9] bg-white shadow-md shadow-[#15664f]/10";
-
 
 const smallInput =
     "h-9 rounded-lg border border-gray-300 bg-white px-3 text-base text-gray-900 outline-none focus:border-[#15664f] focus:ring-2 focus:ring-[#15664f]/20 md:text-sm";
