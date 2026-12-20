@@ -10,7 +10,7 @@ const transporter = nodemailer.createTransport({
 
 export async function sendMail(to: string, subject: string, html: string) {
     await transporter.sendMail({
-        from: `"BCAS Clinic" <${process.env.GMAIL_USER}>`,
+        from: `"BCAS Care" <${process.env.GMAIL_USER}>`,
         to,
         subject,
         html,

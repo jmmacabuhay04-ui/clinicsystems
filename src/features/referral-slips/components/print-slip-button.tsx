@@ -96,7 +96,7 @@ export default function PrintSlipButton({ slip }: { slip: PrintableSlip }) {
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src="/bcas.jpg" alt="BCAS" className="mx-auto h-20 w-20 rounded-full object-cover" />
                             <p className="mt-2 text-lg font-bold uppercase">Batangas College of Arts and Sciences</p>
-                            <p className="text-sm">School Clinic</p>
+                            <p className="text-sm">BCAS Care</p>
                             <p className="mt-4 text-xl font-bold tracking-wide underline">{teacher ? "REFERRAL SLIP" : "GATE PASS"}</p>
                         </div>
 

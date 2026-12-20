@@ -15,7 +15,7 @@ export default function PrintHeader() {
             <p className="mt-2 text-lg font-bold uppercase">
                 Batangas College of Arts and Sciences
             </p>
-            <p className="text-sm">School Clinic</p>
+            <p className="text-sm">BCAS Care</p>
         </div>
     );
 }

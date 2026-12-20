@@ -84,7 +84,7 @@ export default async function TwoFactorPage() {
                     </div>
                 </section>
 
-                <p className="relative z-10 mt-auto rounded-full bg-white/70 px-3 py-1 text-center text-sm text-gray-600 backdrop-blur-sm">© {year} Batangas College of Arts and Sciences · School Clinic</p>
+                <p className="relative z-10 mt-auto rounded-full bg-white/70 px-3 py-1 text-center text-sm text-gray-600 backdrop-blur-sm">© {year} Batangas College of Arts and Sciences · BCAS Care</p>
             </div>
         </main>
     );

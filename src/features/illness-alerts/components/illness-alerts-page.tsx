@@ -857,7 +857,7 @@ export default async function IllnessAlertsPage({ searchParams }: Props) {
                 }
             `}</style>
             <section id="illness-report" className="hidden text-gray-900 print:block">
-                {/* Kaparehong print header ng ibang form (BCAS logo, pangalan ng school, School Clinic) */}
+                {/* Kaparehong print header ng ibang form (BCAS logo, pangalan ng school, BCAS Care) */}
                 <PrintHeader />
 
                 {/* Pamagat: kagaya ng Referral Slip (naka-gitna, malaki, may underline) pero green */}

@@ -1,4 +1,4 @@
--- BCAS Clinic: buong database schema (tables, columns, indexes) na kailangan ng code.
+-- BCAS Care: buong database schema (tables, columns, indexes) na kailangan ng code.
 -- Ginawa mula sa lumang schema.sql + lahat ng prisma/sql/*.sql at prisma/migrations. Walang patient data.
 -- Para gumawa ng bagong database: psql "<DATABASE_URL>" -f schema.sql
 
