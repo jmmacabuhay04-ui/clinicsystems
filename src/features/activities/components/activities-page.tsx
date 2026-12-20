@@ -184,7 +184,7 @@ export default async function ActivitiesPage({
                 </Link>
                 <div className="min-w-0">
                     <h1 className="text-2xl font-bold text-[#10523f] md:text-3xl">All Activities</h1>
-                    <p className="mt-1 text-sm text-gray-600">Every record saved in the clinic, newest first.</p>
+                    <p className="mt-1 text-sm text-gray-600">Every record saved in the bcas care, newest first.</p>
                 </div>
             </div>
 

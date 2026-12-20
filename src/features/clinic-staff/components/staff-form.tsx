@@ -96,7 +96,7 @@ export default function StaffForm({ mode, staff, cancelHref }: Props) {
                     <SectionHeader
                         icon={<UserRound className="h-5 w-5" />}
                         title="Staff Information"
-                        description="Name and role in the clinic."
+                        description="Name and role in the Bcas Care."
                     />
                     <div className="space-y-4 p-5 md:p-6">
                         <Field label="Full Name *">

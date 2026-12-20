@@ -88,16 +88,16 @@ export default async function ClinicStaffPage() {
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex min-w-0 items-center gap-3">
                     <div className="min-w-0">
-                        <h1 className="text-2xl font-bold text-[#10523f] md:text-3xl">Clinic Staff</h1>
-                        <p className="text-sm text-gray-600">Manage clinic personnel, their roles, and license details.</p>
+                        <h1 className="text-2xl font-bold text-[#10523f] md:text-3xl">Bcas Care Staff</h1>
+                        <p className="text-sm text-gray-600">Manage  personnel, their roles, and license details.</p>
                     </div>
                 </div>
 
                 {canEdit ? (
                     <ConfirmLink
                         href="/dashboard/clinic-staff/new"
-                        title="Add clinic staff?"
-                        message="You will be taken to the form to add a new clinic staff member."
+                        title="Add Bcas Care staff?"
+                        message="You will be taken to the form to add a new Bcas Care staff member."
                         confirmLabel="Continue"
                         icon={<Plus className="h-5 w-5" />}
                         className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#15664f] px-5 text-sm font-semibold text-white shadow-md shadow-[#15664f]/20 hover:bg-[#10523f] sm:w-auto"
@@ -143,11 +143,11 @@ export default async function ClinicStaffPage() {
                 {staff.length === 0 ? (
                     <div className="flex flex-col items-center border-t border-gray-100 p-10 text-center md:p-14">
                         <Users className="h-12 w-12 text-[#15664f]/30" />
-                        <p className="mt-3 text-base font-semibold text-gray-800">No clinic staff recorded yet</p>
+                        <p className="mt-3 text-base font-semibold text-gray-800">No Bcas Care staff recorded yet</p>
                         <p className="mt-1 text-sm text-gray-600">
                             {canEdit
-                                ? "Click Add Staff to record the first clinic staff member."
-                                : "Clinic staff will appear here once added."}
+                                ? "Click Add Staff to record the first Bcas Care staff member."
+                                : "Bcas Care staff will appear here once added."}
                         </p>
                     </div>
                 ) : (

@@ -329,7 +329,7 @@ export default function VisitEditForm({ record, cancelHref }: { record: VisitEdi
                         </Link>
                         <ConfirmSubmit
                             title="Save changes?"
-                            message="Save your changes to this clinic visit? The status of its Health Case Report will be updated too."
+                            message="Save your changes to this Bcas Care visit? The status of its Health Case Report will be updated too."
                             confirmLabel="Save"
                             disabled={pending}
                             className="inline-flex h-12 items-center gap-2 rounded-lg bg-[#15664f] px-6 text-sm font-semibold text-white shadow-sm hover:bg-[#10523f] disabled:opacity-60"

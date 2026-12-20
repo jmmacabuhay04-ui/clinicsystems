@@ -158,7 +158,7 @@ export default async function UsersPage({ searchParams }: Props) {
                                 <h2 id="new-account-title" className="text-lg font-semibold text-gray-900">
                                     New Account
                                 </h2>
-                                <p className="text-sm text-gray-600">Add a clinic staff login.</p>
+                                <p className="text-sm text-gray-600">Add a Bcas Care staff login.</p>
                             </div>
                             <Link
                                 href="/dashboard/users"

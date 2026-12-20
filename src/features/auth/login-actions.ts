@@ -136,7 +136,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
         const archivedHash = archivedStudent[0]?.password ?? archivedEmployee[0]?.password;
         if (archivedHash && (await bcrypt.compare(password, archivedHash))) {
             await log(identifier, "blocked", device);
-            return { error: "This account has been deactivated. Please contact the clinic to reactivate it." };
+            return { error: "This account has been deactivated. Please contact the Bcas Care  to reactivate it." };
         }
 
         const left = await recordLoginFailure(identifier, ip);

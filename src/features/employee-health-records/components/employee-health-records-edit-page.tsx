@@ -98,7 +98,7 @@ export default async function EditEmployeeRecordPage({ searchParams }: Props) {
                 <div className="flex items-center gap-3">
                     <div className="min-w-0">
                         <h1 className="text-2xl font-bold text-[#10523f] md:text-3xl">Edit Health Record</h1>
-                        <p className="text-sm text-gray-600">Update the details and vital signs of this clinic visit.</p>
+                        <p className="text-sm text-gray-600">Update the details and vital signs of this Bcas Care visit.</p>
                     </div>
                 </div>
                 {/* Kung kaninong record ito */}

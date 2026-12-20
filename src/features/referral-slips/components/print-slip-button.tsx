@@ -129,10 +129,10 @@ export default function PrintSlipButton({ slip }: { slip: PrintableSlip }) {
 
                         <div className="mt-16 flex justify-between gap-10 text-center text-sm">
                             <div className="flex-1">
-                                <p className="border-t border-gray-500 pt-2">{teacher ? "Teacher's Signature" : "Clinic Staff Signature"}</p>
+                                <p className="border-t border-gray-500 pt-2">{teacher ? "Teacher's Signature" : "Bcas Care Staff Signature"}</p>
                             </div>
                             <div className="flex-1">
-                                <p className="border-t border-gray-500 pt-2">{teacher ? "Clinic Staff Signature" : "Guard / Gate Signature"}</p>
+                                <p className="border-t border-gray-500 pt-2">{teacher ? "Bcas Care Staff Signature" : "Guard / Gate Signature"}</p>
                             </div>
                         </div>
                     </div>,

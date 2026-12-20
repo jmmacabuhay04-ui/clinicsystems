@@ -103,7 +103,7 @@ function LoadingScreen() {
                         ))}
                     </span>
                 </p>
-                <p className="mt-1.5 text-sm text-gray-600">Preparing your clinic records</p>
+                <p className="mt-1.5 text-sm text-gray-600">Preparing your Bcas Care records</p>
 
                 {/* Progress bar: napupuno sa loob ng 3 segundo */}
                 <div className="mt-6 h-1.5 w-full overflow-hidden rounded-full bg-[#15664f]/10">
