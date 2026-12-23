@@ -53,8 +53,12 @@ export default function RecordAvatar({ type, id, current, initials, canEdit }: P
     const fileRef = useRef<HTMLInputElement>(null);
     const wrapRef = useRef<HTMLDivElement>(null);
 
-    // Sundan ang bagong data galing sa server
-    useEffect(() => setSaved(current), [current]);
+    // Sundan ang bagong data galing sa server (state adjustment habang nagre-render, walang effect)
+    const [prevCurrent, setPrevCurrent] = useState(current);
+    if (current !== prevCurrent) {
+        setPrevCurrent(current);
+        setSaved(current);
+    }
 
     // Mawawala ang mensahe pagkalipas ng 3 segundo
     useEffect(() => {

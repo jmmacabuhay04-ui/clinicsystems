@@ -226,6 +226,7 @@ export default function PortalAvatarForm({
                             }`}
                     >
                         {preview ? (
+                            // eslint-disable-next-line @next/next/no-img-element
                             <img src={preview} alt="" className="h-full w-full rounded-full border-2 border-white bg-white object-cover" />
                         ) : (
                             <div
@@ -375,4 +376,4 @@ export default function PortalAvatarForm({
             )}
         </div>
     );
-}     
+}

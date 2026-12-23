@@ -65,7 +65,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 // Header ng bawat card: icon + title + maikling paliwanag
-function SectionHeader({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {
+function SectionHeader({ title, description }: { icon: React.ReactNode; title: string; description: string }) {
     return (
         <div className="flex items-start gap-3 border-b border-gray-100 px-5 py-4 md:px-6">
             <div className="min-w-0">
@@ -299,7 +299,7 @@ export default function DentalForm({
                                 </div>
                             </div>
 
-                            <Field label="Notes">
+                            <Field label="Notes *">
                                 <textarea required
                                     name="notes"
                                     defaultValue={v.notes}
