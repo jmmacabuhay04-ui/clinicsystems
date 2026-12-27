@@ -823,7 +823,7 @@ export default async function IllnessAlertsPage({ searchParams }: Props) {
                             </p>
                         </div>
                     </div>
-                    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                    <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
                         <DateRangePicker from={rangeStart} to={rangeEnd} today={todayKey} label={periodLabel} activePreset={activePreset} />
                         <DownloadReportButton
                             fileName={`Illness Alert Report - ${periodLabel}`}
