@@ -55,7 +55,7 @@ export async function GET() {
         const locked = isReleaseLocked(releaseAt);
         return [
             fmt(issued),
-            locked ? fmt(releaseAt) : "",
+            fmt(releaseAt),
             locked ? "Not yet available" : "Available",
             r.kind === "student" ? "Student" : "Employee",
             r.number,
