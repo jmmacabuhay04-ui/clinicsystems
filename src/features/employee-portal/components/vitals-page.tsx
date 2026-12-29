@@ -2,11 +2,14 @@ import { redirect } from "next/navigation";
 import { Activity, CalendarDays, HeartPulse, Ruler, Thermometer, Weight } from "lucide-react";
 import { getEmployeeSession } from "@/lib/auth/employee-session";
 import EmployeeNav from "@/components/layout/employee-nav";
+import ListPagination from "@/components/shared/list-pagination";
 import { getEmployee, getEmployeeVisits, formatDate, show, initialsOf } from "@/features/employee-portal/data";
 
 const card = "rounded-xl border-2 border-[#cfe5d9] bg-white shadow-md shadow-[#15664f]/10";
 
-export default async function EmployeeVitalsPage() {
+export default async function EmployeeVitalsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+    const { page: pageParam } = await searchParams;
+    const PAGE_SIZE = 5;
     const session = await getEmployeeSession();
     if (!session) redirect("/employee/login");
 
@@ -16,7 +19,7 @@ export default async function EmployeeVitalsPage() {
     const visits = await getEmployeeVisits(employee.employee_id);
     const fullName = `${employee.first_name} ${employee.last_name}`;
 
-    const withVitals = visits.filter(
+    const allWithVitals = visits.filter(
         (v) =>
             v.height_cm !== null ||
             v.weight_kg !== null ||
@@ -25,7 +28,7 @@ export default async function EmployeeVitalsPage() {
             v.temperature !== null
     );
 
-    const latest = withVitals[0];
+    const latest = allWithVitals[0];
 
     const cards = [
         { label: "Height", value: show(latest?.height_cm, " cm"), icon: Ruler, tint: "bg-[#eef6f2] text-[#15664f]" },
@@ -40,6 +43,10 @@ export default async function EmployeeVitalsPage() {
             tint: "bg-violet-50 text-violet-700",
         },
     ];
+
+    const totalPages = Math.max(1, Math.ceil(allWithVitals.length / PAGE_SIZE));
+    const page = Math.min(Math.max(1, Number(pageParam) || 1), totalPages);
+    const withVitals = allWithVitals.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
     return (
         <div className="min-h-screen bg-[#e7f3e2]">
@@ -82,7 +89,7 @@ export default async function EmployeeVitalsPage() {
                             <h2 className="text-lg font-semibold text-gray-900">Vital Signs History</h2>
                         </div>
                         <span className="rounded-full bg-[#eef6f2] px-3 py-1 text-sm font-semibold text-[#15664f]">
-                            {withVitals.length} record{withVitals.length === 1 ? "" : "s"}
+                            {allWithVitals.length} record{allWithVitals.length === 1 ? "" : "s"}
                         </span>
                     </div>
 
@@ -147,6 +154,15 @@ export default async function EmployeeVitalsPage() {
                         </>
                     )}
                 </section>
+                {allWithVitals.length > PAGE_SIZE && (
+                    <ListPagination
+                        page={page}
+                        totalPages={totalPages}
+                        total={allWithVitals.length}
+                        pageSize={PAGE_SIZE}
+                        hrefFor={(p) => `/employee/vitals?page=${p}`}
+                    />
+                )}
             </main>
         </div>
     );

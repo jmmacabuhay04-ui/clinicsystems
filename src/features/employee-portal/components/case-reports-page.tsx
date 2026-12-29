@@ -3,6 +3,7 @@ import { CalendarDays, ChevronDown, ClipboardCheck, FileText, Hash, NotebookPen,
 import { prisma } from "@/lib/prisma";
 import { getEmployeeSession } from "@/lib/auth/employee-session";
 import EmployeeNav from "@/components/layout/employee-nav";
+import ListPagination from "@/components/shared/list-pagination";
 import { getEmployee, formatDate, initialsOf } from "@/features/employee-portal/data";
 
 // Kapareho ng itsura ng My Visits at Dental: listahan ng card na puwedeng buksan para sa detalye.
@@ -50,7 +51,9 @@ function DateBlock({ date }: { date: Date }) {
     );
 }
 
-export default async function EmployeeCaseReportsPage() {
+export default async function EmployeeCaseReportsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+    const { page: pageParam } = await searchParams;
+    const PAGE_SIZE = 5;
     const session = await getEmployeeSession();
     if (!session) redirect("/employee/login");
 
@@ -59,12 +62,18 @@ export default async function EmployeeCaseReportsPage() {
 
     const fullName = `${person.first_name} ${person.last_name}`;
 
-    const cases = await prisma.$queryRaw<CaseRow[]>`
+    const allCases = await prisma.$queryRaw<CaseRow[]>`
       SELECT case_id, case_number, complaint, report_date, staff_name, status, notes, action_taken
-      FROM health_case_reports
-      WHERE employee_id = ${person.employee_id} AND archived_at IS NULL
+      FROM health_case_reports c
+      WHERE c.employee_id = ${person.employee_id} AND c.archived_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM employee_health_records h WHERE h.employee_id = c.employee_id AND h.visit_date = c.report_date
+                        AND LOWER(TRIM(h.complaint)) = LOWER(TRIM(c.complaint)))
       ORDER BY report_date DESC, case_id DESC
     `;
+
+    const totalPages = Math.max(1, Math.ceil(allCases.length / PAGE_SIZE));
+    const page = Math.min(Math.max(1, Number(pageParam) || 1), totalPages);
+    const cases = allCases.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
     return (
         <div className="min-h-screen bg-[#e7f3e2]">
@@ -80,7 +89,7 @@ export default async function EmployeeCaseReportsPage() {
                         </div>
                     </div>
                     <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-[#15664f] ring-2 ring-[#cfe5d9]">
-                        {cases.length} case{cases.length === 1 ? "" : "s"}
+                        {allCases.length} case{allCases.length === 1 ? "" : "s"}
                     </span>
                 </div>
 
@@ -157,6 +166,15 @@ export default async function EmployeeCaseReportsPage() {
                         </details>
                     ))}
                 </div>
+                {allCases.length > PAGE_SIZE && (
+                    <ListPagination
+                        page={page}
+                        totalPages={totalPages}
+                        total={allCases.length}
+                        pageSize={PAGE_SIZE}
+                        hrefFor={(p) => `/employee/case-reports?page=${p}`}
+                    />
+                )}
             </main>
         </div>
     );

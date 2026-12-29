@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { CalendarDays, ChevronDown, ClipboardCheck, Stethoscope, UserRound } from "lucide-react";
 import { getEmployeeSession } from "@/lib/auth/employee-session";
 import EmployeeNav from "@/components/layout/employee-nav";
+import ListPagination from "@/components/shared/list-pagination";
 import { getEmployee, getEmployeeVisits, formatDate, initialsOf } from "@/features/employee-portal/data";
 
 const card = "rounded-xl border-2 border-[#cfe5d9] bg-white shadow-md shadow-[#15664f]/10";
@@ -19,14 +20,19 @@ function DateBlock({ date }: { date: Date }) {
     );
 }
 
-export default async function EmployeeVisitsPage() {
+export default async function EmployeeVisitsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+    const { page: pageParam } = await searchParams;
+    const PAGE_SIZE = 5;
     const session = await getEmployeeSession();
     if (!session) redirect("/employee/login");
 
     const employee = await getEmployee(Number(session.employeeId));
     if (!employee) redirect("/employee/login");
 
-    const visits = await getEmployeeVisits(employee.employee_id);
+    const allVisits = await getEmployeeVisits(employee.employee_id);
+    const totalPages = Math.max(1, Math.ceil(allVisits.length / PAGE_SIZE));
+    const page = Math.min(Math.max(1, Number(pageParam) || 1), totalPages);
+    const visits = allVisits.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     const fullName = `${employee.first_name} ${employee.last_name}`;
 
     return (
@@ -43,7 +49,7 @@ export default async function EmployeeVisitsPage() {
                         </div>
                     </div>
                     <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-[#15664f] ring-2 ring-[#cfe5d9]">
-                        {visits.length} visit{visits.length === 1 ? "" : "s"}
+                        {allVisits.length} visit{allVisits.length === 1 ? "" : "s"}
                     </span>
                 </div>
 
@@ -118,6 +124,15 @@ export default async function EmployeeVisitsPage() {
                         </details>
                     ))}
                 </div>
+                {allVisits.length > PAGE_SIZE && (
+                    <ListPagination
+                        page={page}
+                        totalPages={totalPages}
+                        total={allVisits.length}
+                        pageSize={PAGE_SIZE}
+                        hrefFor={(p) => `/employee/visits?page=${p}`}
+                    />
+                )}
             </main>
         </div>
     );

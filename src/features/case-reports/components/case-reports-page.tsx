@@ -481,18 +481,27 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
     // Bilang sa mga tab (Health Report / Dental Report): lahat ng hindi naka-archive
     const kindRows =
         showHealth && showDental
-            ? await prisma.$queryRaw<{ health: number; dental: number }[]>`
+            ? await prisma.$queryRaw<{ health: number; dental: number; visit: number; casecount: number }[]>`
                 SELECT (SELECT COUNT(*) FROM health_case_reports c
                         LEFT JOIN students s ON s.student_id = c.student_id
                         WHERE c.archived_at IS NULL AND (${gradeRe}::text IS NULL OR s.grade_level ~* ${gradeRe})
         AND (${grade}::text = '' OR REGEXP_REPLACE(LOWER(TRIM(s.grade_level)), '^grade\\s*', '') = REGEXP_REPLACE(LOWER(TRIM(${grade})), '^grade\\s*', '')))::int AS health,
+                       (SELECT COUNT(*) FROM health_case_reports c
+                        LEFT JOIN students s ON s.student_id = c.student_id
+                        WHERE c.archived_at IS NULL AND (EXISTS (SELECT 1 FROM health_records h WHERE c.student_id IS NOT NULL AND h.student_id = c.student_id AND h.visit_date = c.report_date AND LOWER(TRIM(h.complaint)) = LOWER(TRIM(c.complaint))) OR EXISTS (SELECT 1 FROM employee_health_records h WHERE c.employee_id IS NOT NULL AND h.employee_id = c.employee_id AND h.visit_date = c.report_date AND LOWER(TRIM(h.complaint)) = LOWER(TRIM(c.complaint)))) AND (${gradeRe}::text IS NULL OR s.grade_level ~* ${gradeRe})
+        AND (${grade}::text = '' OR REGEXP_REPLACE(LOWER(TRIM(s.grade_level)), '^grade\\s*', '') = REGEXP_REPLACE(LOWER(TRIM(${grade})), '^grade\\s*', '')))::int AS visit,
+                       (SELECT COUNT(*) FROM health_case_reports c
+                        LEFT JOIN students s ON s.student_id = c.student_id
+                        WHERE c.archived_at IS NULL AND NOT (EXISTS (SELECT 1 FROM health_records h WHERE c.student_id IS NOT NULL AND h.student_id = c.student_id AND h.visit_date = c.report_date AND LOWER(TRIM(h.complaint)) = LOWER(TRIM(c.complaint))) OR EXISTS (SELECT 1 FROM employee_health_records h WHERE c.employee_id IS NOT NULL AND h.employee_id = c.employee_id AND h.visit_date = c.report_date AND LOWER(TRIM(h.complaint)) = LOWER(TRIM(c.complaint)))) AND (${gradeRe}::text IS NULL OR s.grade_level ~* ${gradeRe})
+        AND (${grade}::text = '' OR REGEXP_REPLACE(LOWER(TRIM(s.grade_level)), '^grade\\s*', '') = REGEXP_REPLACE(LOWER(TRIM(${grade})), '^grade\\s*', '')))::int AS casecount,
                        (SELECT COUNT(*) FROM dental_records d
                         LEFT JOIN students s ON s.student_id = d.student_id
                         WHERE d.archived_at IS NULL AND (${gradeRe}::text IS NULL OR s.grade_level ~* ${gradeRe})
         AND (${grade}::text = '' OR REGEXP_REPLACE(LOWER(TRIM(s.grade_level)), '^grade\\s*', '') = REGEXP_REPLACE(LOWER(TRIM(${grade})), '^grade\\s*', '')))::int AS dental
               `
             : [];
-    const kindCounts = { health: kindRows[0]?.health ?? 0, dental: kindRows[0]?.dental ?? 0 };
+    const kindCounts = { health: kindRows[0]?.health ?? 0, dental: kindRows[0]?.dental ?? 0, visit: kindRows[0]?.visit ?? 0, casecount: kindRows[0]?.casecount ?? 0 };
+    const healthTab = source === "visit" ? "visit" : source === "case" ? "case" : "health";
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     if (page > totalPages) redirect(hrefFor(totalPages));
 
@@ -589,9 +598,11 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
             {showHealth && showDental && (
                 <TabSelect
                     label="Report type"
-                    value={kind}
+                    value={isDental ? "dental" : healthTab}
                     options={[
-                        { key: "health", label: "Health Report", href: BASE, count: kindCounts.health, icon: <ClipboardList /> },
+                        { key: "health", label: "All Health", href: BASE, count: kindCounts.health, icon: <ClipboardList /> },
+                        { key: "visit", label: "Visit Report", href: `${BASE}?source=visit`, count: kindCounts.visit, icon: <ClipboardList /> },
+                        { key: "case", label: "Case Report", href: `${BASE}?source=case`, count: kindCounts.casecount, icon: <ClipboardList /> },
                         { key: "dental", label: "Dental Report", href: `${BASE}?kind=dental`, count: kindCounts.dental, icon: <ToothIcon /> },
                     ]}
                 />
@@ -603,6 +614,7 @@ export default async function HealthCaseReportsPage({ searchParams }: Props) {
                     <form
                         method="get"
                         action={BASE}
+                        noValidate
                         className={`grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 md:items-end md:p-5 ${academic ? "lg:grid-cols-7" : isDental ? "lg:grid-cols-5" : "lg:grid-cols-6"}`}
                     >
                         {isDental && showHealth && <input type="hidden" name="kind" value="dental" />}

@@ -85,8 +85,10 @@ export default async function EmployeeDashboardPage() {
     const lastVisit = allDates.sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0];
     // Bilang ng health case reports (kapalit ng Latest Blood Pressure)
     const caseRows = await prisma.$queryRaw<{ total: number }[]>`
-      SELECT COUNT(*)::int AS total FROM health_case_reports
-      WHERE employee_id = ${employee.employee_id} AND archived_at IS NULL
+      SELECT COUNT(*)::int AS total FROM health_case_reports c
+      WHERE c.employee_id = ${employee.employee_id} AND c.archived_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM employee_health_records h WHERE h.employee_id = c.employee_id AND h.visit_date = c.report_date
+                        AND LOWER(TRIM(h.complaint)) = LOWER(TRIM(c.complaint)))
     `;
     const caseCount = caseRows[0]?.total ?? 0;
 

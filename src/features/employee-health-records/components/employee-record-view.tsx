@@ -172,7 +172,7 @@ function TypeBadges({ v }: { v: VisitItem }) {
     if (v.kind === "visit") {
         return (
             <span className="whitespace-nowrap rounded-full bg-gray-100 px-2.5 py-0.5 text-sm font-medium text-gray-600">
-                Clinic Visit
+                Care Visit
             </span>
         );
     }
@@ -600,7 +600,7 @@ function ArchiveTable({ items }: { items: ArchivedItem[] }) {
                     <li key={a.key} className="rounded-lg border border-gray-300 p-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="text-sm font-semibold text-gray-600">
-                                {a.kind === "visit" ? "Clinic Visit" : a.kind === "dental" ? "Dental Record" : a.kind === "certificate" ? "Medical Certificate" : `Case ${a.caseNumber}`}
+                                {a.kind === "visit" ? "Care Visit" : a.kind === "dental" ? "Dental Record" : a.kind === "certificate" ? "Medical Certificate" : `Case ${a.caseNumber}`}
                             </span>
                             <span className="text-sm text-gray-600">Archived {formatDate(a.archived_at)}</span>
                         </div>
@@ -626,7 +626,7 @@ function ArchiveTable({ items }: { items: ArchivedItem[] }) {
                             <tr key={a.key} className="border-t border-gray-100">
                                 <td className="whitespace-nowrap px-4 py-3 text-gray-900">{formatDate(a.archived_at)}</td>
                                 <td className="whitespace-nowrap px-4 py-3 text-gray-600">
-                                    {a.kind === "visit" ? "Clinic Visit" : a.kind === "dental" ? "Dental Record" : a.kind === "certificate" ? "Medical Certificate" : `Case ${a.caseNumber}`}
+                                    {a.kind === "visit" ? "Care Visit" : a.kind === "dental" ? "Dental Record" : a.kind === "certificate" ? "Medical Certificate" : `Case ${a.caseNumber}`}
                                 </td>
                                 <td className="whitespace-nowrap px-4 py-3 text-gray-900">{formatDate(a.date)}</td>
                                 <td className="px-4 py-3 text-gray-900">{a.complaint}</td>
@@ -1066,7 +1066,7 @@ export default function EmployeeRecordView({
                             {latest ? (
                                 <dl>
                                     <InfoRow label="Date" value={formatDate(latest.date)} />
-                                    <InfoRow label="Type" value={latest.kind === "visit" ? "Clinic Visit" : `Case ${latest.caseNumber}`} />
+                                    <InfoRow label="Type" value={latest.kind === "visit" ? "Care Visit" : `Case ${latest.caseNumber}`} />
                                     <InfoRow label="Complaint" value={latest.complaint} />
                                     <InfoRow label={latest.kind === "visit" ? "Treatment" : "Notes"} value={show(latest.detail)} />
                                     {latest.kind === "visit" && (

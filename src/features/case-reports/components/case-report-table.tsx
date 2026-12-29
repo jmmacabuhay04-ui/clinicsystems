@@ -76,15 +76,19 @@ export default async function CaseReportTable({ patientType, patientId, limit, v
             ? await prisma.$queryRaw<CaseRow[]>`
                 SELECT case_id, case_number, complaint, report_date,
                        staff_name, status, notes
-                FROM health_case_reports
-                WHERE student_id = ${patientId} AND archived_at IS NULL
+                FROM health_case_reports c
+                WHERE c.student_id = ${patientId} AND c.archived_at IS NULL
+                  AND NOT EXISTS (SELECT 1 FROM health_records h WHERE h.student_id = c.student_id AND h.visit_date = c.report_date
+                                  AND LOWER(TRIM(h.complaint)) = LOWER(TRIM(c.complaint)))
                 ORDER BY report_date DESC, case_id DESC
               `
             : await prisma.$queryRaw<CaseRow[]>`
                 SELECT case_id, case_number, complaint, report_date,
                        staff_name, status, notes
-                FROM health_case_reports
-                WHERE employee_id = ${patientId} AND archived_at IS NULL
+                FROM health_case_reports c
+                WHERE c.employee_id = ${patientId} AND c.archived_at IS NULL
+                  AND NOT EXISTS (SELECT 1 FROM employee_health_records h WHERE h.employee_id = c.employee_id AND h.visit_date = c.report_date
+                                  AND LOWER(TRIM(h.complaint)) = LOWER(TRIM(c.complaint)))
                 ORDER BY report_date DESC, case_id DESC
               `;
 

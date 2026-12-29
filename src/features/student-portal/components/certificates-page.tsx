@@ -2,18 +2,24 @@ import { redirect } from "next/navigation";
 import { ChevronDown, Eye, FileText } from "lucide-react";
 import { getStudentSession } from "@/lib/auth/student-session";
 import StudentNav from "@/components/layout/student-nav";
+import ListPagination from "@/components/shared/list-pagination";
 import { getStudent, getStudentCertificates, formatDate, initialsOf } from "@/features/student-portal/data";
 
 const card = "rounded-xl border-2 border-[#cfe5d9] bg-white shadow-md shadow-[#15664f]/10";
 
-export default async function StudentCertificatesPage() {
+export default async function StudentCertificatesPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+    const { page: pageParam } = await searchParams;
+    const PAGE_SIZE = 5;
     const session = await getStudentSession();
     if (!session) redirect("/student/login");
 
     const student = await getStudent(Number(session.userId));
     if (!student) redirect("/student/login");
 
-    const certificates = await getStudentCertificates(student.student_id);
+    const allCertificates = await getStudentCertificates(student.student_id);
+    const totalPages = Math.max(1, Math.ceil(allCertificates.length / PAGE_SIZE));
+    const page = Math.min(Math.max(1, Number(pageParam) || 1), totalPages);
+    const certificates = allCertificates.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     const fullName = `${student.first_name} ${student.last_name}`;
 
     return (
@@ -27,7 +33,7 @@ export default async function StudentCertificatesPage() {
                         <p className="text-sm text-gray-600">Medical certificates uploaded for you by the bcas care.</p>
                     </div>
                     <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-[#15664f] ring-2 ring-[#cfe5d9]">
-                        {certificates.length} certificate{certificates.length === 1 ? "" : "s"}
+                        {allCertificates.length} certificate{allCertificates.length === 1 ? "" : "s"}
                     </span>
                 </div>
 
@@ -72,6 +78,15 @@ export default async function StudentCertificatesPage() {
                         </details>
                     ))}
                 </div>
+                {allCertificates.length > PAGE_SIZE && (
+                    <ListPagination
+                        page={page}
+                        totalPages={totalPages}
+                        total={allCertificates.length}
+                        pageSize={PAGE_SIZE}
+                        hrefFor={(p) => `/student/certificates?page=${p}`}
+                    />
+                )}
             </main>
         </div>
     );

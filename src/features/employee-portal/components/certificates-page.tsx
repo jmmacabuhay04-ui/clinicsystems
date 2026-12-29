@@ -2,11 +2,14 @@ import { redirect } from "next/navigation";
 import { ChevronDown, Eye, FileText } from "lucide-react";
 import { getEmployeeSession } from "@/lib/auth/employee-session";
 import EmployeeNav from "@/components/layout/employee-nav";
+import ListPagination from "@/components/shared/list-pagination";
 import { getEmployee, getEmployeeCertificates, formatDate, initialsOf } from "@/features/employee-portal/data";
 
 const card = "rounded-xl border-2 border-[#cfe5d9] bg-white shadow-md shadow-[#15664f]/10";
 
-export default async function EmployeeCertificatesPage() {
+export default async function EmployeeCertificatesPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+    const { page: pageParam } = await searchParams;
+    const PAGE_SIZE = 5;
     const session = await getEmployeeSession();
     if (!session) redirect("/employee/login");
 
@@ -14,7 +17,10 @@ export default async function EmployeeCertificatesPage() {
     if (!person) redirect("/employee/login");
 
     const fullName = `${person.first_name} ${person.last_name}`;
-    const certificates = await getEmployeeCertificates(person.employee_id);
+    const allCertificates = await getEmployeeCertificates(person.employee_id);
+    const totalPages = Math.max(1, Math.ceil(allCertificates.length / PAGE_SIZE));
+    const page = Math.min(Math.max(1, Number(pageParam) || 1), totalPages);
+    const certificates = allCertificates.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
     return (
         <div className="min-h-screen bg-[#e7f3e2]">
@@ -69,6 +75,15 @@ export default async function EmployeeCertificatesPage() {
                         ))}
                     </div>
                 </section>
+                {allCertificates.length > PAGE_SIZE && (
+                    <ListPagination
+                        page={page}
+                        totalPages={totalPages}
+                        total={allCertificates.length}
+                        pageSize={PAGE_SIZE}
+                        hrefFor={(p) => `/employee/certificates?page=${p}`}
+                    />
+                )}
             </main>
         </div>
     );
