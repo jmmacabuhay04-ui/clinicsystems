@@ -50,6 +50,7 @@ type EmployeeRow = {
 
 type Props = {
     searchParams: Promise<{
+        rpage?: string;
         q?: string;
         department?: string;
         position?: string;
@@ -243,6 +244,7 @@ export default async function EmployeeHealthRecordsPage({ searchParams }: Props)
                 showDental={canViewDental(session.role) /* hindi para sa Doctor */}
                 canEditDental={canManageDental(session.role) /* Dentist at Nurse lang */}
                 tab={tab}
+                page={Math.max(1, Number(params.rpage) || 1)}
                 historyOnly={historyOnly}
                 recordId={recordId}
                 backHref={historyOnly ? "/dashboard" : listHref(page)}

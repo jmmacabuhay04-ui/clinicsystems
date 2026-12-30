@@ -2,6 +2,7 @@
 // profile card, tabs (Health History / Case Reports / Archive Logs), at visit table.
 import Link from "next/link";
 import RecordAvatar from "@/components/shared/record-avatar";
+import ListPagination from "@/components/shared/list-pagination";
 import ConfidentialNotesButton from "@/features/confidential-notes/components/confidential-notes-button";
 import type { ConfidentialBundle } from "@/features/confidential-notes/service";
 import {
@@ -141,6 +142,8 @@ type Props = {
     canEditDental?: boolean;
     /** false = walang Dental Records tab (hal. Doctor: walang access sa dental) */
     showDental?: boolean;
+    /** Pahina ng listahan sa bukas na tab (1 = una). Galing sa ?page= ng URL. */
+    page?: number;
     tab: RecordTab;
     historyOnly: boolean;
     /** Galing sa dashboard: ang record na ipapakita lang */
@@ -406,30 +409,30 @@ function VisitTable({ visits, canEdit, canArchive = true }: { visits: VisitItem[
                 <table className="w-full text-left text-sm">
                     <thead className="bg-[#EEEEEE] text-[#15664f]">
                         <tr>
-                            <th className="whitespace-nowrap px-4 py-3 font-medium">Date</th>
-                            <th className="whitespace-nowrap px-4 py-3 font-medium">Type</th>
-                            <th className="px-4 py-3 font-medium">Complaint</th>
-                            <th className="px-4 py-3 font-medium">Action Taken</th>
-                            <th className="px-4 py-3 font-medium">Attending Staff</th>
-                            <th className="px-4 py-3 font-medium">Status</th>
-                            {canEdit && <th className="px-4 py-3 font-medium">Actions</th>}
+                            <th className="whitespace-nowrap px-4 py-2 font-medium">Date</th>
+                            <th className="whitespace-nowrap px-4 py-2 font-medium">Type</th>
+                            <th className="px-4 py-2 font-medium">Complaint</th>
+                            <th className="px-4 py-2 font-medium">Action Taken</th>
+                            <th className="px-4 py-2 font-medium">Attending Staff</th>
+                            <th className="px-4 py-2 font-medium">Status</th>
+                            {canEdit && <th className="px-4 py-2 font-medium">Actions</th>}
                         </tr>
                     </thead>
                     <tbody>
                         {visits.map((v) => (
                             <tr key={v.key} className="border-t border-gray-100">
-                                <td className="whitespace-nowrap px-4 py-3 text-gray-900">{formatDate(v.date)}</td>
-                                <td className="whitespace-nowrap px-4 py-3">
+                                <td className="whitespace-nowrap px-4 py-2 text-gray-900">{formatDate(v.date)}</td>
+                                <td className="whitespace-nowrap px-4 py-2">
                                     <TypeBadges v={v} />
                                 </td>
-                                <td className="px-4 py-3 text-gray-900">{v.complaint}</td>
-                                <td className="px-4 py-3 text-gray-900">{v.detail || "—"}</td>
-                                <td className="px-4 py-3 text-gray-900">{v.staff || "—"}</td>
-                                <td className="px-4 py-3">
+                                <td className="px-4 py-2 text-gray-900">{v.complaint}</td>
+                                <td className="px-4 py-2 text-gray-900">{v.detail || "—"}</td>
+                                <td className="px-4 py-2 text-gray-900">{v.staff || "—"}</td>
+                                <td className="px-4 py-2">
                                     {v.status ? <StatusBadge status={v.status} /> : <span className="text-gray-600">—</span>}
                                 </td>
                                 {canEdit && (
-                                    <td className="whitespace-nowrap px-4 py-3">
+                                    <td className="whitespace-nowrap px-4 py-2">
                                         <div className="flex items-center gap-3">
                                             <VisitActions v={v} canArchive={canArchive} />
                                         </div>
@@ -521,24 +524,26 @@ function CaseTable({
                 <table className="w-full text-left text-sm">
                     <thead className="bg-[#EEEEEE] text-[#15664f]">
                         <tr>
-                            <th className="whitespace-nowrap px-4 py-3 font-medium">Date</th>
-                            <th className="px-4 py-3 font-medium">Complaint</th>
-                            <th className="px-4 py-3 font-medium">Staff</th>
-                            <th className="px-4 py-3 font-medium">Status</th>
-                            {canEdit && <th className="px-4 py-3 font-medium">Actions</th>}
+                            <th className="whitespace-nowrap px-4 py-2 font-medium">Date</th>
+                            <th className="whitespace-nowrap px-4 py-2 font-medium">Type</th>
+                            <th className="px-4 py-2 font-medium">Complaint</th>
+                            <th className="px-4 py-2 font-medium">Staff</th>
+                            <th className="px-4 py-2 font-medium">Status</th>
+                            {canEdit && <th className="px-4 py-2 font-medium">Actions</th>}
                         </tr>
                     </thead>
                     <tbody>
                         {cases.map((c) => (
                             <tr key={c.case_id} className="border-t border-gray-100">
-                                <td className="whitespace-nowrap px-4 py-3 text-gray-900">{formatDate(c.report_date)}</td>
-                                <td className="px-4 py-3 text-gray-900">{c.complaint}</td>
-                                <td className="px-4 py-3 text-gray-900">{c.staff_name || "—"}</td>
-                                <td className="px-4 py-3">
+                                <td className="whitespace-nowrap px-4 py-2 text-gray-900">{formatDate(c.report_date)}</td>
+                                <td className="whitespace-nowrap px-4 py-2"><span className="whitespace-nowrap rounded-full bg-blue-50 px-2.5 py-0.5 text-sm font-medium text-blue-700">Case Report</span></td>
+                                <td className="px-4 py-2 text-gray-900">{c.complaint}</td>
+                                <td className="px-4 py-2 text-gray-900">{c.staff_name || "—"}</td>
+                                <td className="px-4 py-2">
                                     <StatusBadge status={c.status} />
                                 </td>
                                 {canEdit && (
-                                    <td className="whitespace-nowrap px-4 py-3">
+                                    <td className="whitespace-nowrap px-4 py-2">
                                         <div className="flex items-center gap-3">{actions(c)}</div>
                                     </td>
                                 )}
@@ -651,26 +656,28 @@ function DentalTable({
                 <table className="w-full text-left text-sm">
                     <thead className="bg-[#EEEEEE] text-[#15664f]">
                         <tr>
-                            <th className="whitespace-nowrap px-4 py-3 font-medium">Date</th>
-                            <th className="px-4 py-3 font-medium">Procedure</th>
-                            <th className="px-4 py-3 font-medium">Tooth</th>
-                            <th className="px-4 py-3 font-medium">Dentist</th>
-                            <th className="px-4 py-3 font-medium">Status</th>
-                            {canEdit && <th className="px-4 py-3 font-medium">Actions</th>}
+                            <th className="whitespace-nowrap px-4 py-2 font-medium">Date</th>
+                            <th className="whitespace-nowrap px-4 py-2 font-medium">Type</th>
+                            <th className="px-4 py-2 font-medium">Procedure</th>
+                            <th className="px-4 py-2 font-medium">Tooth</th>
+                            <th className="px-4 py-2 font-medium">Dentist</th>
+                            <th className="px-4 py-2 font-medium">Status</th>
+                            {canEdit && <th className="px-4 py-2 font-medium">Actions</th>}
                         </tr>
                     </thead>
                     <tbody>
                         {rows.map((d) => (
                             <tr key={d.dental_id} className="border-t border-gray-100">
-                                <td className="whitespace-nowrap px-4 py-3 text-gray-900">{formatDate(d.visit_date)}</td>
-                                <td className="px-4 py-3 font-medium text-gray-900 first-letter:uppercase">{d.procedure_name}</td>
-                                <td className="max-w-[14rem] px-4 py-3 text-gray-900">{toothText(d.tooth)}</td>
-                                <td className="px-4 py-3 text-gray-900">{d.dentist_name || "—"}</td>
-                                <td className="px-4 py-3">
+                                <td className="whitespace-nowrap px-4 py-2 text-gray-900">{formatDate(d.visit_date)}</td>
+                                <td className="whitespace-nowrap px-4 py-2"><span className="whitespace-nowrap rounded-full bg-yellow-50 px-2.5 py-0.5 text-sm font-medium text-yellow-700">Dental Record</span></td>
+                                <td className="px-4 py-2 font-medium text-gray-900 first-letter:uppercase">{d.procedure_name}</td>
+                                <td className="max-w-[14rem] px-4 py-2 text-gray-900">{toothText(d.tooth)}</td>
+                                <td className="px-4 py-2 text-gray-900">{d.dentist_name || "—"}</td>
+                                <td className="px-4 py-2">
                                     <DentalStatus status={d.status} />
                                 </td>
                                 {canEdit && (
-                                    <td className="whitespace-nowrap px-4 py-3">
+                                    <td className="whitespace-nowrap px-4 py-2">
                                         <div className="flex items-center gap-3">{actions(d)}</div>
                                     </td>
                                 )}
@@ -709,21 +716,21 @@ function ArchiveTable({ items }: { items: ArchivedItem[] }) {
                 <table className="w-full text-left text-sm">
                     <thead className="bg-[#EEEEEE] text-[#15664f]">
                         <tr>
-                            <th className="whitespace-nowrap px-4 py-3 font-medium">Archived On</th>
-                            <th className="whitespace-nowrap px-4 py-3 font-medium">Type</th>
-                            <th className="whitespace-nowrap px-4 py-3 font-medium">Record Date</th>
-                            <th className="px-4 py-3 font-medium">Complaint</th>
+                            <th className="whitespace-nowrap px-4 py-2 font-medium">Archived On</th>
+                            <th className="whitespace-nowrap px-4 py-2 font-medium">Type</th>
+                            <th className="whitespace-nowrap px-4 py-2 font-medium">Record Date</th>
+                            <th className="px-4 py-2 font-medium">Complaint</th>
                         </tr>
                     </thead>
                     <tbody>
                         {items.map((a) => (
                             <tr key={a.key} className="border-t border-gray-100">
-                                <td className="whitespace-nowrap px-4 py-3 text-gray-900">{formatDate(a.archived_at)}</td>
-                                <td className="whitespace-nowrap px-4 py-3 text-gray-600">
+                                <td className="whitespace-nowrap px-4 py-2 text-gray-900">{formatDate(a.archived_at)}</td>
+                                <td className="whitespace-nowrap px-4 py-2 text-gray-600">
                                     {a.kind === "visit" ? "Care Visit" : a.kind === "dental" ? "Dental Record" : a.kind === "certificate" ? "Medical Certificate" : `Case ${a.caseNumber}`}
                                 </td>
-                                <td className="whitespace-nowrap px-4 py-3 text-gray-900">{formatDate(a.date)}</td>
-                                <td className="px-4 py-3 text-gray-900">{a.complaint}</td>
+                                <td className="whitespace-nowrap px-4 py-2 text-gray-900">{formatDate(a.date)}</td>
+                                <td className="px-4 py-2 text-gray-900">{a.complaint}</td>
                             </tr>
                         ))}
                     </tbody>
@@ -745,6 +752,7 @@ export default function StudentRecordView({
     canEditDental = false,
     showDental = true,
     tab: rawTab,
+    page = 1,
     historyOnly,
     recordId = 0,
     certificates,
@@ -835,6 +843,14 @@ export default function StudentRecordView({
     // Status ng pinakabagong record. Clinic visit: status ng awtomatikong case report nito
     // (parehong araw at complaint).
     const sameDay = (a: Date, b: Date) => new Date(a).toISOString().slice(0, 10) === new Date(b).toISOString().slice(0, 10);
+    const latestMatchCase =
+        latest?.kind === "visit"
+            ? cases.find(
+                (c) =>
+                    sameDay(c.report_date, latest.date) &&
+                    c.complaint.trim().toLowerCase() === latest.complaint.trim().toLowerCase(),
+            )
+            : undefined;
     const latestStatus =
         latest?.kind === "visit"
             ? (cases.find(
@@ -843,8 +859,6 @@ export default function StudentRecordView({
                     c.complaint.trim().toLowerCase() === latest.complaint.trim().toLowerCase(),
             )?.status ?? null)
             : (latest?.status ?? null);
-    // Temperature ay nasa clinic visit lang
-    const latestRecord = latest?.kind === "visit" ? records.find((r) => r.record_id === latest.id) : undefined;
 
     // Galing sa dashboard "View": Visit History lang ang ipapakita.
     if (historyOnly) {
@@ -1001,6 +1015,7 @@ export default function StudentRecordView({
     // Visit History: clinic visits lang (nasa Case Reports tab ang mga case)
     const clinicVisits = visits.filter((v) => v.kind === "visit");
 
+
     // Dentist: naka-archive na dental records lang ang makikita sa Archive Logs
     // Doctor (walang Dental): walang dental record sa Archive Logs
     const archivedShown = dentalOnly
@@ -1019,6 +1034,39 @@ export default function StudentRecordView({
     ];
     // Dentist: Dental Records lang
     const tabs = dentalOnly ? allTabs.filter((t) => t.key === "dental" || t.key === "archive") : allTabs;
+
+    // Pagination: 10 bawat page; ang bukas na tab lang ang gumagamit ng ?page=N
+    const PAGE_SIZE = 10;
+    const pageHref = (t: RecordTab, n: number) => {
+        const url = new URL(backHref, "http://x");
+        const sp = new URLSearchParams(url.search);
+        sp.set("student", student.student_number);
+        if (t === "history") sp.delete("tab");
+        else sp.set("tab", t);
+        if (n > 1) sp.set("rpage", String(n));
+        else sp.delete("rpage");
+        return `${BASE}?${sp.toString()}`;
+    };
+    const paginate = <T,>(items: T[], t: RecordTab) => {
+        const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+        const current = tab === t ? Math.min(Math.max(1, page), totalPages) : 1;
+        return {
+            rows: items.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE),
+            current,
+            totalPages,
+            total: items.length,
+            hrefFor: (n: number) => pageHref(t, n),
+        };
+    };
+    const visitPg = paginate(clinicVisits, "history");
+    const casePg = paginate(cases, "cases");
+    const dentalPg = paginate(dental, "dental");
+    const certPg = paginate(activeCerts, "certificate");
+    const archPg = paginate(archivedShown, "archive");
+    const pager = (pg: { current: number; totalPages: number; total: number; hrefFor: (n: number) => string }) =>
+        pg.total > PAGE_SIZE ? (
+            <ListPagination page={pg.current} totalPages={pg.totalPages} total={pg.total} pageSize={PAGE_SIZE} hrefFor={pg.hrefFor} />
+        ) : null;
 
     return (
         <main className="min-w-0 space-y-5 p-4 md:p-8">
@@ -1177,12 +1225,12 @@ export default function StudentRecordView({
                             {latest ? (
                                 <dl>
                                     <InfoRow label="Date" value={formatDate(latest.date)} />
-                                    <InfoRow label="Type" value={latest.kind === "visit" ? "Care Visit" : `Case ${latest.caseNumber}`} />
+                                    <InfoRow
+                                        label={latest?.kind === "visit" ? "Care No." : "Case No."}
+                                        value={latest?.kind === "visit" ? (latestMatchCase?.case_number ?? "—") : (latest?.caseNumber ?? "—")}
+                                    />
                                     <InfoRow label="Complaint" value={latest.complaint} />
                                     <InfoRow label={latest.kind === "visit" ? "Treatment" : "Notes"} value={show(latest.detail)} />
-                                    {latest.kind === "visit" && (
-                                        <InfoRow label="Temperature" value={show(latestRecord?.temperature ?? null, "°C")} />
-                                    )}
                                     <InfoRow label="Attending Staff" value={show(latest.staff)} />
                                     <InfoRow
                                         label="Status"
@@ -1201,7 +1249,8 @@ export default function StudentRecordView({
                             <p className="text-sm text-gray-600">All clinic visits, newest first. Case reports are in the Case Reports tab.</p>
                         </div>
                         <div className="overflow-hidden rounded-xl border-2 border-[#cfe5d9] bg-white shadow-md shadow-[#15664f]/10">
-                            <VisitTable visits={clinicVisits} canEdit={canEdit} canArchive={canArchiveRecords} />
+                            <><VisitTable visits={visitPg.rows} canEdit={canEdit} canArchive={canArchiveRecords} />
+                                {pager(visitPg)}</>
                         </div>
                     </section>
                 </>
@@ -1244,12 +1293,13 @@ export default function StudentRecordView({
                             </div>
                         </div>
                         <div className="overflow-hidden rounded-xl border-2 border-[#cfe5d9] bg-white shadow-md shadow-[#15664f]/10">
-                            <CaseTable
-                                cases={cases}
+                            <><CaseTable
+                                cases={casePg.rows}
                                 canEdit={canEdit}
                                 canArchive={canArchiveRecords}
                                 archiveReturnTo={`/dashboard/student-health-records?student=${encodeURIComponent(student.student_number)}&tab=archive`}
                             />
+                                {pager(casePg)}</>
                         </div>
                     </section>
                 </>
@@ -1286,9 +1336,9 @@ export default function StudentRecordView({
                             {dental[0] ? (
                                 <dl>
                                     <InfoRow label="Date" value={formatDate(dental[0].visit_date)} />
+                                    <InfoRow label="Dental No." value={`${new Date(dental[0].visit_date).getUTCFullYear()}-${String(dental[0].dental_id).padStart(3, "0")}`} />
                                     <InfoRow label="Procedure" value={dental[0].procedure_name} />
-                                    <InfoRow label="Tooth" value={toothText(dental[0].tooth)} />
-                                    <InfoRow label="Dentist" value={dental[0].dentist_name || "—"} />
+                                    <InfoRow label="Attending Staff" value={dental[0].dentist_name || "—"} />
                                     <InfoRow label="Status" value={<DentalStatus status={dental[0].status} />} />
                                 </dl>
                             ) : (
@@ -1303,7 +1353,8 @@ export default function StudentRecordView({
                             <p className="text-sm text-gray-600">All dental visits, newest first.</p>
                         </div>
                         <div className="overflow-hidden rounded-xl border-2 border-[#cfe5d9] bg-white shadow-md shadow-[#15664f]/10">
-                            <DentalTable canEdit={canEditDental} canArchive={canArchiveRecords} rows={dental} patientParam={`student=${encodeURIComponent(student.student_number)}`} />
+                            <><DentalTable canEdit={canEditDental} canArchive={canArchiveRecords} rows={dentalPg.rows} patientParam={`student=${encodeURIComponent(student.student_number)}`} />
+                                {pager(dentalPg)}</>
                         </div>
                     </section>
                 </>
@@ -1345,14 +1396,15 @@ export default function StudentRecordView({
                         {activeCerts.length === 0 ? (
                             <p className="p-8 text-center text-sm text-gray-600">No medical certificate uploaded yet.</p>
                         ) : (
-                            <CertificateRows
+                            <><CertificateRows
                                 studentId={student.student_id}
-                                rows={activeCerts}
+                                rows={certPg.rows}
                                 studentName={{ first: student.first_name, last: student.last_name }}
                                 canManage={certificatesManage}
                                 canDelete={certificatesDelete}
                                 viewOnlyUploads={viewOnlyUploads}
                             />
+                                {pager(certPg)}</>
                         )}
                     </div>
 
@@ -1361,7 +1413,8 @@ export default function StudentRecordView({
 
             {tab === "archive" && (
                 <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-                    <ArchiveTable items={archivedShown} />
+                    <><ArchiveTable items={archPg.rows} />
+                        {pager(archPg)}</>
                 </div>
             )}
         </main>

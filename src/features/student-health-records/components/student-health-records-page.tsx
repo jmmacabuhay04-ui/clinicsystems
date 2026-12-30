@@ -48,6 +48,7 @@ type StudentRow = {
 
 type Props = {
     searchParams: Promise<{
+        rpage?: string;
         q?: string;
         level?: string;
         grade?: string;
@@ -311,6 +312,7 @@ export default async function StudentHealthRecordsPage({ searchParams }: Props) 
                     showDental={canViewDental(session.role) || academic /* hindi para sa Doctor; kasama ang Academic Head */}
                     canEditDental={canManageDental(session.role) /* Dentist at Nurse lang */}
                     tab={tab}
+                    page={Math.max(1, Number(params.rpage) || 1)}
                     historyOnly={historyOnly}
                     recordId={recordId}
                     certificates={certificates}
